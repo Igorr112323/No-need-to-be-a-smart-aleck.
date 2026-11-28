@@ -261,9 +261,24 @@ class Api:
                 SPI_GETWORKAREA = 0x0030
                 ok = ctypes.windll.user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(rc), 0)
                 if ok:
+                    # DPI: SystemParametersInfoW отдаёт РЕАЛЬНЫЕ пиксели. Если процесс
+                    # не объявил DPI-awareness, WebView2 рисует в CSS-пикселях, которых
+                    # на масштабе 150 % в 1.5 раза больше. Без деления панель уехала бы
+                    # ниже края экрана. Но если WebView2 сам уже пересчитал масштаб,
+                    # делить нельзя — поэтому отдаём оба варианта и коэффициент.
+                    scale = 1.0
+                    try:
+                        hwnd_dpi = ctypes.windll.user32.FindWindowW(None, APP_NAME)
+                        if hwnd_dpi:
+                            dpi = int(ctypes.windll.user32.GetDpiForWindow(hwnd_dpi))
+                            if dpi > 0:
+                                scale = dpi / 96.0
+                    except Exception:
+                        scale = 1.0
                     out['workArea'] = {'x': rc.left, 'y': rc.top,
                                        'width': rc.right - rc.left,
                                        'height': rc.bottom - rc.top}
+                    out['dpiScale'] = round(scale, 4)
                 hwnd = ctypes.windll.user32.FindWindowW(None, APP_NAME)
                 if hwnd:
                     out['maximized'] = bool(ctypes.windll.user32.IsZoomed(hwnd))
@@ -277,6 +292,9 @@ class Api:
                         out['dpi'] = int(ctypes.windll.user32.GetDpiForWindow(hwnd))
                     except Exception:
                         out['dpi'] = None
+            else:
+                # не Windows: честно говорим, что метрик нет — JS откатится на innerHeight
+                out['supported'] = False
             out['screen'] = {'width': 0, 'height': 0}
         except Exception as e:
             diag_log(f"get_window_metrics error {e}")

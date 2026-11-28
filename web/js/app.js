@@ -2047,21 +2047,30 @@ setupPartsUI();
 // Берём у Windows реальную рабочую область и кладём её в CSS-переменную --work-h.
 function applyWorkArea(){
   const root = document.documentElement;
-  const send = (m) => { if (m && m.workArea) {
-      root.style.setProperty('--work-h', m.workArea.height + 'px');
-      root.style.setProperty('--work-w', m.workArea.width + 'px');
-      root.style.setProperty('--win-y', (m.window ? m.window.y : 0) + 'px');
-      window.__diag && window.__diag('work-area ' + JSON.stringify(m.workArea) + ' maximized=' + m.maximized);
-    } else {
-      // не Windows / нет API — оставляем как есть
-      root.style.setProperty('--work-h', window.innerHeight + 'px');
-    } };
+  const fallback = () => root.style.setProperty('--work-h', window.innerHeight + 'px');
+  const send = (m) => {
+    // m.supported === false — не Windows, метрик нет
+    if (!m || !m.workArea || m.supported === false) { fallback(); return; }
+
+    // SystemParametersInfoW отдаёт РЕАЛЬНЫЕ пиксели. Если системный масштаб 150 %,
+    // то CSS-пикселей в экране в 1.5 раза больше. Переводим в CSS-пиксели, иначе
+    // панель уедет за край. Если WebView2 уже сам отмасштабировал — не трогаем.
+    const scale = (m.dpiScale && m.dpiScale > 0) ? m.dpiScale : 1;
+    const cssH = m.workArea.height / scale;
+    const cssW = m.workArea.width / scale;
+    if (!(cssH > 100) || !(cssW > 100)) { fallback(); return; }
+
+    root.style.setProperty('--work-h', Math.round(cssH) + 'px');
+    root.style.setProperty('--work-w', Math.round(cssW) + 'px');
+    root.style.setProperty('--win-y', Math.round((m.window ? m.window.y : 0) / scale) + 'px');
+    window.__diag && window.__diag('work-area ' + JSON.stringify(m.workArea) +
+      ' scale=' + scale + ' -> css ' + Math.round(cssW) + 'x' + Math.round(cssH) +
+      ' maximized=' + m.maximized);
+  };
   if (window.pywebview && window.pywebview.api && window.pywebview.api.get_window_metrics) {
-    window.pywebview.api.get_window_metrics().then(send).catch(()=>{
-      root.style.setProperty('--work-h', window.innerHeight + 'px');
-    });
+    window.pywebview.api.get_window_metrics().then(send).catch(fallback);
   } else {
-    root.style.setProperty('--work-h', window.innerHeight + 'px');
+    fallback();
   }
 }
 applyWorkArea();

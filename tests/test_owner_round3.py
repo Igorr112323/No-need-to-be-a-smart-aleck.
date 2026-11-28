@@ -113,3 +113,26 @@ def test_obj_is_converted_to_non_indexed():
     fn = APP[APP.index("function geometryFromOBJ"):]
     fn = fn[:fn.index("\n}\n") + 3]
     assert "toNonIndexed" in fn, "OBJ не приводится к неиндексированной геометрии"
+
+
+# ——— DPI: реальные пиксели Windows != CSS-пиксели ———
+def test_dpi_scale_does_not_break_dock():
+    """На масштабе 150/200 % SystemParametersInfoW отдаёт реальные пиксели.
+
+    Если их не перевести в CSS-пиксели, --work-h окажется больше экрана и
+    нижняя панель уедет за край. Именно это и надо было не допустить.
+    """
+    assert "dpiScale" in MAIN, "main.py не отдаёт коэффициент DPI"
+    assert "GetDpiForWindow" in MAIN, "DPI не читается у окна"
+    assert "dpiScale" in APP, "JS не использует коэффициент DPI"
+    # JS обязан делить реальные пиксели на масштаб
+    assert re.search(r"workArea\.height\s*/\s*scale", APP), "нет перевода в CSS-пиксели"
+    # и обязан откатываться, если метрик нет (не Windows / нули)
+    assert "supported" in MAIN, "main.py не сообщает, что метрики не поддерживаются"
+    assert "supported === false" in APP, "JS не проверяет supported"
+
+
+def test_work_area_has_sane_guard():
+    """Нулевая или крошечная рабочая область не должна ломать раскладку."""
+    assert re.search(r"cssH\s*>\s*100", APP), "нет проверки на нелепую высоту"
+    assert re.search(r"cssW\s*>\s*100", APP), "нет проверки на нелепую ширину"
