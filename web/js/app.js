@@ -2114,6 +2114,13 @@ function occupiedInsets() {
       const d = dock.getBoundingClientRect();
       insets.bottom = Math.max(0, h - d.top + 16);
     }
+    // Бейдж точности висит сверху по центру: на снимке 01-splash-hidden
+    // деталь заходила под него. Считаем его частью занятой области.
+    const pill = document.querySelector('.accuracy-pill');
+    if (pill) {
+      const p = pill.getBoundingClientRect();
+      insets.top = Math.max(0, p.bottom + 10);
+    }
   } catch (e) { /* не критично: впишем в полный кадр */ }
   return insets;
 }

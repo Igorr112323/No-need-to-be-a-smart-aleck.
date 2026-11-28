@@ -111,3 +111,9 @@ def test_titlebar_not_lying_about_empty_canvas():
 def test_startup_bracket_is_framed():
     """Стартовая деталь уходила за нижнюю границу окна."""
     assert "fitCameraToObject(bracket" in JS, "стартовая деталь не вписывается в кадр"
+
+
+def test_accuracy_pill_counted_as_occupied():
+    """Деталь заходила под бейдж точности сверху."""
+    body = JS[JS.index("function occupiedInsets"):JS.index("function fitCameraToObject")]
+    assert "accuracy-pill" in body, "бейдж точности не учитывается при вписывании"
