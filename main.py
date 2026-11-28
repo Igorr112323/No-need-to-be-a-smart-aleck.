@@ -570,6 +570,55 @@ class Api:
         return {'error': 'Не найдено'}
 
     # —— управление окном (frameless) — светофор справа ——
+    def start_window_drag(self):
+        """Штатное перетаскивание окна Windows (как за заголовок системного окна).
+
+        SendMessage(WM_NCLBUTTONDOWN, HTCAPTION) — это тот же путь, которым Windows
+        двигает окно при перетаскивании за заголовок. Даёт бесплатно Aero Snap,
+        прилипание к краям и «встряхивание», без ручного расчёта координат.
+        """
+        if os.name != 'nt':
+            return {'ok': False, 'reason': 'not windows'}
+        try:
+            import ctypes
+            hwnd = ctypes.windll.user32.FindWindowW(None, APP_NAME)
+            if not hwnd:
+                diag_log("start_window_drag: окно не найдено")
+                return {'ok': False, 'reason': 'no hwnd'}
+            WM_NCLBUTTONDOWN = 0x00A1
+            HTCAPTION = 2
+            ctypes.windll.user32.ReleaseCapture()
+            ctypes.windll.user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
+            return {'ok': True}
+        except Exception as e:
+            diag_log(f"start_window_drag error {e}")
+            return {'ok': False, 'reason': str(e)}
+
+    def resize_window(self, edge):
+        """Изменение размера окна за край — тоже штатный механизм Windows.
+
+        edge: 'left','right','top','bottom','topleft','topright','bottomleft','bottomright'
+        """
+        if os.name != 'nt':
+            return {'ok': False, 'reason': 'not windows'}
+        ht = {
+            'left': 10, 'right': 11, 'top': 12, 'topleft': 13,
+            'topright': 14, 'bottom': 15, 'bottomleft': 16, 'bottomright': 17,
+        }.get(edge)
+        if not ht:
+            return {'ok': False, 'reason': 'bad edge'}
+        try:
+            import ctypes
+            hwnd = ctypes.windll.user32.FindWindowW(None, APP_NAME)
+            if not hwnd:
+                return {'ok': False, 'reason': 'no hwnd'}
+            ctypes.windll.user32.ReleaseCapture()
+            ctypes.windll.user32.SendMessageW(hwnd, 0x00A1, ht, 0)
+            return {'ok': True}
+        except Exception as e:
+            diag_log(f"resize_window error {e}")
+            return {'ok': False, 'reason': str(e)}
+
     def minimize_window(self):
         diag_log("ui: minimize clicked")
         try:
@@ -676,10 +725,13 @@ def main():
     api = Api()
     # Фаза A: системную плашку скрываем — frameless окно (дизайн web/* не менялся)
     # На Windows frameless убирает чёрную системную плашку, оставляя только dot-grid пилюли
-    diag_log("create_window frameless=True easy_drag=True")
-    # ФИКС КНОПОК: перетаскивание начинается ТОЛЬКО от элемента с этим классом,
-    # а не от любого места окна. Иначе mousedown по кнопкам светофора запускал drag,
-    # и кнопки «не нажимались».
+    diag_log("create_window frameless=True easy_drag=False drag=.pywebview-drag-region")
+    # ПЕРЕТАСКИВАНИЕ ОКНА.
+    # В 6.x параметр easy_drag работает так: при включённом easy_drag обработчик
+    # вешается на window И фильтр по селектору отключается — окно едет от ЛЮБОГО
+    # mousedown, в том числе за полотно детали. Поэтому нельзя держать одновременно
+    # легко-перетаскивание (easy_drag) и фильтр по селектору одновременно.
+    # Берём второй вариант: drag строго по .pywebview-drag-region (наш тайтлбар).
     try:
         webview.settings['DRAG_REGION_SELECTOR'] = '.pywebview-drag-region'
         webview.settings['DRAG_REGION_DIRECT_TARGET_ONLY'] = True
@@ -695,7 +747,9 @@ def main():
         min_size=(1100, 700),
         resizable=True,
         frameless=True,
-        easy_drag=True,
+        # easy_drag ОБЯЗАН быть False: в pywebview 6.x он вешает перетаскивание на
+        # всё окно и обнуляет DRAG_REGION_DIRECT_TARGET_ONLY (см. комментарий выше).
+        easy_drag=False,
         focus=True,
         maximized=True,   # старт в полный экран: нижняя панель не уезжает за край
 

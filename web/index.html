@@ -126,7 +126,9 @@
   </div>
 
   <!-- Титул-бар для frameless окна — светофор справа -->
-  <div class="titlebar" id="titlebar">
+  <!-- pywebview-drag-region: единственная зона, за которую тянется окно.
+       Без этого класса окно либо не двигается, либо двигается от любой точки. -->
+  <div class="titlebar pywebview-drag-region" id="titlebar">
     <div class="titlebar-title">OpenLight — <span id="titlebarSubtitle">Полотно пусто</span></div>
     <div class="titlebar-drag" aria-hidden="true"></div>
     <div class="traffic traffic-right" aria-label="Управление окном">
@@ -135,6 +137,16 @@
       <button class="win-dot maximize" id="winMax" title="Развернуть" aria-label="Развернуть"></button>
     </div>
   </div>
+
+  <!-- зоны изменения размера: у frameless-окна нет системной рамки -->
+  <div class="resize-zone rz-top" data-edge="top"></div>
+  <div class="resize-zone rz-bottom" data-edge="bottom"></div>
+  <div class="resize-zone rz-left" data-edge="left"></div>
+  <div class="resize-zone rz-right" data-edge="right"></div>
+  <div class="resize-zone rz-tl" data-edge="topleft"></div>
+  <div class="resize-zone rz-tr" data-edge="topright"></div>
+  <div class="resize-zone rz-bl" data-edge="bottomleft"></div>
+  <div class="resize-zone rz-br" data-edge="bottomright"></div>
 
   <canvas id="scene" tabindex="0"></canvas>
 

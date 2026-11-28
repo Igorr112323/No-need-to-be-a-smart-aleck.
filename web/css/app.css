@@ -5,15 +5,34 @@
   display:flex; align-items:center; justify-content:flex-start; padding:0 12px;
   background: rgba(255,255,255,0.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border-bottom:1px solid rgba(0,0,0,0.06);
-  -webkit-app-region: drag; app-region: drag;
+  /* Перетаскивание окна делает наш JS через Win32 (StartDragWindow):
+     штатное перетаскивание pywebview двигало окно от ЛЮБОЙ точки окна — за
+     полотно детали тоже, из-за чего нельзя было вращать модель. Здесь только
+     курсор-подсказка, сам drag вешает JS. */
+  cursor: default; user-select: none;
 }
-.titlebar-drag{ flex:1; height:100%; -webkit-app-region: drag; app-region: drag; }
+.titlebar-drag{ flex:1; height:100%; cursor: default; }
+/* ——— зоны изменения размера окна (frameless-окно не имеет системной рамки) ———
+   Невидимые полосы по краям: потянул за край — окно меняет размер.
+   Ширина 5px: достаточно, чтобы попасть, но не мешает кнопкам на полотне. */
+.resize-zone { position: fixed; z-index: 60; }
+.rz-top    { top:0; left:0; right:0; height:5px; cursor: ns-resize; }
+.rz-bottom { bottom:0; left:0; right:0; height:5px; cursor: ns-resize; }
+.rz-left   { top:0; bottom:0; left:0; width:5px; cursor: ew-resize; }
+.rz-right  { top:0; bottom:0; right:0; width:5px; cursor: ew-resize; }
+.rz-tl { top:0; left:0; width:10px; height:10px; cursor: nwse-resize; }
+.rz-tr { top:0; right:0; width:10px; height:10px; cursor: nesw-resize; }
+.rz-bl { bottom:0; left:0; width:10px; height:10px; cursor: nesw-resize; }
+.rz-br { bottom:0; right:0; width:10px; height:10px; cursor: nwse-resize; }
+
 /* ——— кнопки окна в стиле Windows 10/11: справа, прямоугольные, на всю высоту тайтлбара ——— */
 .traffic{
   display:flex; align-items:stretch; gap:0; height:32px; margin:0 -12px 0 0;
   -webkit-app-region: no-drag; app-region: no-drag; pointer-events:auto;
 }
-.traffic-right{ z-index:51; }
+/* 70 — выше .resize-zone (60): иначе верхняя полоса перехватывает клики
+   по кнопкам окна, и они перестают нажиматься */
+.traffic-right{ z-index:70; }
 .win-dot{
   width:46px; height:32px; border-radius:0; border:0; background:transparent;
   cursor:default; padding:0; position:relative; color:#1D1D1F;

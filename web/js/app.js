@@ -2096,10 +2096,45 @@ window._state = state; window._scene = scene;
    элементам управления окном, чтобы он не дошёл до drag-обработчика pywebview.
    ———————————————————————————————————————————————————————————————— */
 const CTRL_SELECTOR = '.win-dot, .traffic, [data-pywebview-nodrag]';
+const DRAG_SELECTOR = '.pywebview-drag-region';   // должно совпадать с main.py
 window.addEventListener('mousedown', function (e) {
   const t = e.target;
-  if (t && t.closest && t.closest(CTRL_SELECTOR)) { e.stopPropagation(); }
+  if (t && t.closest && t.closest(CTRL_SELECTOR)) { e.stopPropagation(); return; }
+
+  // Перетаскивание окна.
+  // pywebview 6.x с easy_drag=False перетаскивает только при DRAG_REGION_DIRECT_TARGET_ONLY=True,
+  // но тогда за тайтлбар НЕЛЬЗЯ взяться — цель нажатия внутри него (заголовок, полоса),
+  // и фильтр по closest() отбрасывает жест. Поэтому ведём оконный drag сами,
+  // через Win32 SendMessage(WM_NCLBUTTONDOWN, HTCAPTION). Это штатный механизм Windows:
+  // работает и перетаскивание, и Aero Snap (прилипание к краям), и «встряхивание».
+  if (e.button === 0 && t && t.closest && t.closest(DRAG_SELECTOR) && !t.closest(CTRL_SELECTOR)) {
+    e.preventDefault();
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.start_window_drag) {
+      window.pywebview.api.start_window_drag();
+    }
+  }
 }, true); // capture=true — срабатывает раньше обработчика pywebview на window
+
+// изменение размера за край окна
+document.querySelectorAll('.resize-zone').forEach(function (zone) {
+  zone.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const edge = zone.dataset.edge;
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.resize_window) {
+      window.pywebview.api.resize_window(edge);
+    }
+  });
+});
+
+// двойной клик по тайтлбару — развернуть/восстановить, как в любом окне Windows
+window.addEventListener('dblclick', function (e) {
+  const t = e.target;
+  if (t && t.closest && t.closest(DRAG_SELECTOR) && !t.closest(CTRL_SELECTOR) &&
+      window.pywebview && window.pywebview.api && window.pywebview.api.maximize_window) {
+    window.pywebview.api.maximize_window();
+  }
+}, true);
 
 // кнопки не должны получать фокус от drag-жеста и не должны выделять текст
 ['winClose','winMin','winMax'].forEach(function(id){
