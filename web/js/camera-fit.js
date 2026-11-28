@@ -128,34 +128,37 @@ export function fitToFreeRect(opts) {
   // снова и снова — камера уходила в бесконечность (40 итераций, расстояние
   // 3.7e8). Это была реальная ошибка первой версии.
   const shiftIntoFree = () => {
-    const centerProj = target.clone().project(camera);
-    const px = (centerProj.x * 0.5 + 0.5) * width;
-    const py = (-centerProj.y * 0.5 + 0.5) * height;
-    const dxPx = freeCx - px;
-    const dyPx = freeCy - py;
-    if (Math.abs(dxPx) <= 0.5 && Math.abs(dyPx) <= 0.5) return target.clone();
+    // Сдвигаем не по проекции центра модели, а по РЕАЛЬНОМУ габариту проекции:
+    // из-за перспективы центр габарита не совпадает с проекцией центра модели,
+    // и деталь оставалась смещённой на 20-25 px (низ вылезал за кадр).
+    // Итерации сходятся за 2-3 прохода.
+    for (let pass = 0; pass < 4; pass += 1) {
+      const b = projectedBounds(box, camera, width, height);
+      const bx = (b.xmin + b.xmax) / 2;
+      const by = (b.ymin + b.ymax) / 2;
+      const dxPx = freeCx - bx;
+      const dyPx = freeCy - by;
+      if (Math.abs(dxPx) <= 0.5 && Math.abs(dyPx) <= 0.5) break;
 
-    const dist = camera.position.distanceTo(target);
-    const worldPerPxV = (2 * dist * Math.tan(vFov / 2)) / height;
-    const worldPerPxH = (2 * dist * Math.tan(hFov / 2)) / width;
-    const right = new THREE.Vector3();
-    const up = new THREE.Vector3();
-    camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
-    // Знак противоположный: если сдвинуть КАМЕРУ вправо, деталь в кадре
-    // уезжает ВЛЕВО. Первая версия путала направление, и деталь уходила
-    // ровно в противоположную сторону (видно на 15-compare-panel).
-    const shift = right
-      .multiplyScalar(-dxPx * worldPerPxH)
-      .add(up.clone().multiplyScalar(dyPx * worldPerPxV));
+      const dist = camera.position.distanceTo(target);
+      const worldPerPxV = (2 * dist * Math.tan(vFov / 2)) / height;
+      const worldPerPxH = (2 * dist * Math.tan(hFov / 2)) / width;
+      const right = new THREE.Vector3();
+      const up = new THREE.Vector3();
+      camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+      // Знак противоположный: сдвиг камеры вправо уводит деталь в кадре влево.
+      const shift = right
+        .multiplyScalar(-dxPx * worldPerPxH)
+        .add(up.clone().multiplyScalar(dyPx * worldPerPxV));
 
-    camera.position.add(shift);
-    camera.lookAt(target.clone().add(shift));
-    camera.updateMatrixWorld(true);
-    return target.clone().add(shift);
+      camera.position.add(shift);
+      target.add(shift);
+      camera.lookAt(target);
+      camera.updateMatrixWorld(true);
+    }
+    return target.clone();
   };
 
-  // Расстояние подбираем по габариту проекции БЕЗ сдвига: деталь должна целиком
-  // влезть в прямоугольник размером free, стоя по центру кадра.
   // Два шага подряд, потому что сдвиг камеры меняет проекцию: после переноса
   // детали в свободную область она может перестать влезать по высоте, и
   // расстояние приходится немного увеличить. Второй проход это учитывает.
@@ -163,21 +166,37 @@ export function fitToFreeRect(opts) {
   let finalTarget = target.clone();
   for (let pass = 0; pass < 2; pass += 1) {
     place(distance);
+    // Подбор в ОБЕ стороны: если деталь занимает меньше свободной области —
+    // приближаем, если больше — отдаляем. Первая версия только отдаляла
+    // (выход при ratio<=1), поэтому после завышенной стартовой оценки деталь
+    // оставалась мелкой — на 15-compare-panel занимала 54 % кадра.
     while (iterations < 24) {
       const b = projectedBounds(box, camera, width, height);
       const usedW = Math.max(1e-6, b.xmax - b.xmin);
       const usedH = Math.max(1e-6, b.ymax - b.ymin);
-      // Деталь занимает usedW из free.width. Чтобы она заняла ровно free.width,
-      // расстояние надо УМЕНЬШИТЬ во столько же раз (проекция ~ 1/расстояние).
-      // В первой версии стояло free.width/usedW — камера уезжала в бесконечность.
       const ratio = Math.max(usedW / free.width, usedH / free.height);
-      if (ratio <= 1.001) break;
+      if (Math.abs(ratio - 1) <= 0.01) break;
       distance *= ratio;
       iterations += 1;
       place(distance);
     }
     // запас, чтобы деталь не касалась панели и дока вплотную
     distance *= 1.01;
+    place(distance);
+    finalTarget = shiftIntoFree();
+  }
+
+  // Финальная страховка: сдвиг камеры слегка меняет проекцию из-за
+  // перспективы, и деталь может вылезти на 10-15 px. Если так — чуть отдаляем.
+  for (let guard = 0; guard < 5; guard += 1) {
+    const b = projectedBounds(box, camera, width, height);
+    const usedW = Math.max(1e-6, b.xmax - b.xmin);
+    const usedH = Math.max(1e-6, b.ymax - b.ymin);
+    const overflow =
+      b.xmin < free.left || b.xmax > free.left + free.width ||
+      b.ymin < free.top || b.ymax > free.top + free.height;
+    if (!overflow) break;
+    distance *= Math.max(usedW / free.width, usedH / free.height) * 1.02;
     place(distance);
     finalTarget = shiftIntoFree();
   }
