@@ -78,3 +78,16 @@ def test_accuracy_pill_has_background():
     body = APP_CSS[i:i + 500]
     assert "background" in body, "у бейджа точности снова нет подложки"
     assert "opacity: 0.85" not in body, "бейдж снова полупрозрачный и нечитаемый"
+
+
+def test_camera_fits_into_free_area():
+    """Деталь уходила под панель справа и под док снизу.
+
+    На 15-compare-panel правый край модели был за панелью «До/После», а низ —
+    за нижним доком. Камера должна вписывать модель в свободную область.
+    """
+    assert "function computeFreeRect" in JS, "нет расчёта свободной области"
+    i = JS.index("function fitCameraToObject")
+    body = JS[i:i + 2600]
+    assert "computeFreeRect" in body, "вписывание не учитывает занятую область"
+    assert "shift" in body, "нет сдвига кадра в свободную область"

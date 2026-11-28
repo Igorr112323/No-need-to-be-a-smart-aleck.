@@ -2085,6 +2085,27 @@ function exitCompare() {
 // модель краями окна: на снимке 14-parts-panel видно, что деталь уходит за
 // нижнюю и левую границы. Теперь расстояние считается по вертикальному и
 // горизонтальному углу обзора отдельно, с запасом 15 %.
+// Свободная область кадра: минус открытая панель справа и нижний док.
+// Камера обязана вписывать модель сюда, иначе деталь уходит под интерфейс.
+function computeFreeRect() {
+  const w = window.innerWidth, h = window.innerHeight;
+  let right = 0, bottom = 0;
+  try {
+    const pop = document.querySelector('.popover.show');
+    if (pop) {
+      const r = pop.getBoundingClientRect();
+      // панель считается занятой, только если она у правого края
+      if (r.right > w - 40) right = Math.max(0, w - r.left + 16);
+    }
+    const dock = document.querySelector('.bottom-center');
+    if (dock) {
+      const d = dock.getBoundingClientRect();
+      bottom = Math.max(0, h - d.top + 16);
+    }
+  } catch (e) { /* не критично: вписываем в полный кадр */ }
+  return { left: 0, top: 0, width: Math.max(200, w - right), height: Math.max(200, h - bottom) };
+}
+
 function fitCameraToObject(object3d, opts = {}) {
   try {
     const box = new THREE.Box3().setFromObject(object3d);
@@ -2108,6 +2129,30 @@ function fitCameraToObject(object3d, opts = {}) {
     camera.near = Math.max(0.05, radius / 200);
     camera.far = Math.max(2000, dist * 20);
     camera.updateProjectionMatrix();
+
+    // Сдвиг в свободную область кадра. Панель справа и док снизу — часть
+    // интерфейса, но камера про них не знает, поэтому деталь уезжала под них
+    // (видно на 15-compare-panel: правый край за панелью, низ за доком).
+    try {
+      const free = opts.freeRect || computeFreeRect();
+      const cx = free.left + free.width / 2;
+      const cy = free.top + free.height / 2;
+      const dxPx = cx - window.innerWidth / 2;
+      const dyPx = cy - window.innerHeight / 2;
+      if (Math.abs(dxPx) > 1 || Math.abs(dyPx) > 1) {
+        // сколько мировых единиц приходится на пиксель на плоскости цели
+        const worldPerPxV = (2 * dist * Math.tan(vFov / 2)) / Math.max(1, window.innerHeight);
+        const worldPerPxH = (2 * dist * Math.tan(hFov / 2)) / Math.max(1, window.innerWidth);
+        const right = new THREE.Vector3(); const up = new THREE.Vector3();
+        camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+        right.normalize(); up.normalize();
+        const shift = right.multiplyScalar(dxPx * worldPerPxH)
+          .add(up.multiplyScalar(-dyPx * worldPerPxV));
+        camera.position.add(shift);
+        controls.target.add(shift);
+      }
+    } catch (e) { console.warn('fitCameraToObject: сдвиг', e); }
+
     controls.update();
     invalidate();
     return true;
@@ -2124,7 +2169,7 @@ function frameCompareView(group) {
     const size = new THREE.Vector3(); box.getSize(size);
     const center = new THREE.Vector3(); box.getCenter(center);
     // вписываем по углам обзора, а не по константе: иначе пара обрезается
-    fitCameraToObject(group, { padding: 1.25 });
+    fitCameraToObject(group, { padding: 1.18 });
   } catch (e) { console.warn('frameCompareView', e); }
 }
 
