@@ -1828,6 +1828,123 @@ document.addEventListener('click', (e)=>{
     }
   }catch(_){}
 });
+// ——— ДО / ПОСЛЕ ———
+// Пары взяты из открытого набора EngiWorld (MIT): baseline.stl -> optimized.stl.
+// Это НЕ результат нашего SIMP: это чужие готовые пары, показанные как ориентир.
+const COMPARE_SETS = [
+  { id: '01', label: 'Радиатор',  before: 'before-after/task01-baseline.stl',  after: 'before-after/task01-optimized.stl',  beforeVol: 48107, afterVol: 36645 },
+  { id: '02', label: 'Крышка',    before: 'before-after/task02-baseline.stl',  after: 'before-after/task02-optimized.stl',  beforeVol: 44812, afterVol: 32598 },
+  { id: '03', label: 'Мост',      before: 'before-after/task03-baseline.stl',  after: 'before-after/task03-optimized.stl',  beforeVol: 83487, afterVol: 73024 },
+  { id: '04', label: 'Задняя стенка', before: 'before-after/task04-baseline.stl', after: 'before-after/task04-optimized.stl', beforeVol: 66954, afterVol: 64300 },
+  { id: '05', label: 'Плита',     before: 'before-after/task05-baseline.stl',  after: 'before-after/task05-optimized.stl',  beforeVol: 78546, afterVol: 58614 },
+];
+
+let compareState = { id: null, mode: 'after', group: null };
+
+function pctSaved(before, after) {
+  if (!before) return 0;
+  return Math.round((1 - after / before) * 1000) / 10;
+}
+
+function loadCompareSet(id) {
+  const set = COMPARE_SETS.find(c => c.id === id);
+  if (!set) return;
+  compareState.id = id;
+  clearCompareGroup();
+  const info = document.getElementById('compareInfo');
+  if (info) {
+    info.innerHTML = '<b>' + set.label + '</b> — объём ' + set.beforeVol.toLocaleString('ru-RU') +
+      ' → ' + set.afterVol.toLocaleString('ru-RU') + ' мм³, <b>−' + pctSaved(set.beforeVol, set.afterVol) + ' %</b>' +
+      '<br><span style="color:#6E6E73">Пары из EngiWorld (MIT), не наш расчёт</span>';
+  }
+  renderCompare();
+}
+
+function clearCompareGroup() {
+  if (compareState.group) {
+    scene.remove(compareState.group);
+    compareState.group.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+    });
+    compareState.group = null;
+  }
+}
+
+function renderCompare() {
+  const set = COMPARE_SETS.find(c => c.id === compareState.id);
+  if (!set) return;
+  clearCompareGroup();
+  const group = new THREE.Group(); group.name = 'compare';
+  const mode = compareState.mode;
+
+  const loadOne = (url, side, offset) => new Promise((resolve) => {
+    fetch('models/' + url).then(r => r.arrayBuffer()).then(buf => {
+      const geo = stlLoader.parse(buf);
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+      // нормализуем размер, чтобы «до» и «после» были одного масштаба
+      const bb = geo.boundingBox, sz = new THREE.Vector3(); bb.getSize(sz);
+      const k = 80 / Math.max(sz.x, sz.y, sz.z);
+      geo.scale(k, k, k);
+      geo.computeBoundingBox();
+      const c = new THREE.Vector3(); geo.boundingBox.getCenter(c);
+      geo.translate(-c.x, -c.y, -c.z);
+      geo.translate(offset, 0, 0);
+      const mat = side === 'before'
+        ? new THREE.MeshStandardMaterial({ color: 0x9AA0A6, metalness: 0.1, roughness: 0.8 })
+        : new THREE.MeshStandardMaterial({ color: 0x0A84FF, metalness: 0.25, roughness: 0.55 });
+      if (mode === 'overlay') { mat.transparent = true; mat.opacity = side === 'before' ? 0.22 : 0.95; }
+      group.add(new THREE.Mesh(geo, mat));
+      resolve();
+    }).catch(() => resolve());
+  });
+
+  if (mode === 'before') loadOne(set.before, 'before', 0);
+  else if (mode === 'after') loadOne(set.after, 'after', 0);
+  else Promise.all([loadOne(set.before, 'before', 0), loadOne(set.after, 'after', 0)]);
+
+  scene.add(group);
+  compareState.group = group;
+  invalidate();
+}
+
+function setupCompareUI() {
+  const btn = document.getElementById('btnCompare');
+  const pop = document.getElementById('popCompare');
+  const grid = document.getElementById('compareGrid');
+  if (!btn || !pop || !grid) return;
+
+  COMPARE_SETS.forEach(set => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = set.label;
+    b.dataset.set = set.id;
+    b.addEventListener('click', () => {
+      grid.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      loadCompareSet(set.id);
+    });
+    grid.appendChild(b);
+  });
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pop.classList.contains('show')) { pop.classList.remove('show'); return; }
+    positionPopoverNearElement(pop, btn, 'bottom');
+    showPopover(pop);
+    if (!compareState.id) { const first = grid.querySelector('.chip'); if (first) first.click(); }
+  });
+
+  document.getElementById('compareBefore').addEventListener('click', () => { compareState.mode = 'before'; renderCompare(); });
+  document.getElementById('compareAfter').addEventListener('click', () => { compareState.mode = 'after'; renderCompare(); });
+  document.getElementById('compareToggle').addEventListener('click', () => {
+    compareState.mode = compareState.mode === 'overlay' ? 'after' : 'overlay';
+    renderCompare();
+  });
+}
+setupCompareUI();
+
 // ——— ГОТОВЫЕ ДЕТАЛИ ———
 // Детали лежат локально в web/models (без интернета): скачаны из открытых репозиториев
 // mikedh/trimesh и mrdoob/three.js (MIT/BSD) — от простых к сложным.
@@ -1837,6 +1954,13 @@ const PARTS = [
   { file: 'pocket.stl',   label: 'Корпус с пазом' },
   { file: 'colored.stl',  label: 'Сложная сборка' },
   { file: 'fuze.obj',     label: 'Корпус ракеты' },
+  // настоящие механические детали
+  { file: 'mechanisms/prusa-coupling.stl',    label: 'Муфта Prusa' },
+  { file: 'mechanisms/prusa-idler.stl',       label: 'Натяжитель экструдера' },
+  { file: 'mechanisms/prusa-motor-mount.stl', label: 'Кронштейн мотора' },
+  { file: 'mechanisms/prusa-x-carriage.stl',  label: 'Каретка X' },
+  { file: 'mechanisms/nasa-thruster.stl',     label: 'Двигатель LISA' },
+  { file: 'mechanisms/nasa-zerog-tool.stl',   label: 'Инструмент МКС' },
 ];
 
 function loadPartByName(file, label) {

@@ -80,13 +80,15 @@ def test_stress_legend_shows_real_values():
 
 # ——— 6. Реальные детали, от простых к сложным ———
 def test_real_parts_are_shipped():
-    parts = sorted(p.name for p in (ROOT / "web" / "models").iterdir())
+    models = ROOT / "web" / "models"
+    # только файлы моделей в корне (подпапки — отдельные наборы, у них свои тесты)
+    parts = sorted(p.name for p in models.iterdir() if p.is_file() and p.suffix in (".stl", ".obj"))
     assert len(parts) >= 4, f"мало деталей: {parts}"
     assert any(p.endswith(".stl") for p in parts), "нет ни одной STL"
     assert any(p.endswith(".obj") for p in parts), "нет ни одной OBJ (проверка конвертации)"
     # каждая деталь непустая и валидный формат
     for name in parts:
-        f = ROOT / "web" / "models" / name
+        f = models / name
         assert f.stat().st_size > 5000, f"{name} подозрительно мал"
         head = f.read_bytes()[:80]
         if name.endswith(".obj"):
