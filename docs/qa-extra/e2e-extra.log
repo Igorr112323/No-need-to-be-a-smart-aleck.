@@ -1,0 +1,47 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.11.18/x64/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck.
+plugins: playwright-0.10.0
+collecting ... collected 1 item
+
+tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium] FAILED
+
+=================================== FAILURES ===================================
+______________________ test_e2e_extra_20_models[chromium] ______________________
+tests/e2e/test_e2e_extra.py:62: in test_e2e_extra_20_models
+    page.goto(base_url, wait_until="domcontentloaded", timeout=15000)
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
+    self._sync(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/page.py:600: in goto
+    return await self._main_frame.goto(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/frame.py:217: in goto
+    await self._channel.goto(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:159: in _call
+    result = owner._wrap_api_call(func, ApiCallOptions(internal=is_internal))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:348: in _wrap_api_call
+    awaitable = zone.run(lambda: func(api_zone))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/utils/zones.py:49: in run
+    return func()
+           ^^^^^^
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:348: in <lambda>
+    awaitable = zone.run(lambda: func(api_zone))
+                                 ^^^^^^^^^^^^^^
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/channel_owner.py:134: in func
+    raise ValidationError(patch_error_message(e.message)) from None
+E   playwright._impl.protocol.validator_primitives.ValidationError: url: expected string, got undefined
+=============================== warnings summary ===============================
+tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium]
+  /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Session-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'base_url' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium] - playwright._impl.protocol.validator_primitives.ValidationError: url: expected string, got undefined
+========================= 1 failed, 1 warning in 0.69s =========================
