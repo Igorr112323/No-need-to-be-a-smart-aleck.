@@ -146,7 +146,9 @@ jobs:
       - name: Install deps
         run: |
           pip install -r requirements.txt
-          pip install pytest playwright Pillow trimesh scipy scikit-image mapbox-earcut shapely
+          # pytest-playwright обязателен: без него фикстура page не находится и все
+          # e2e падают на setup. Именно это 13 прогонов подряд выглядело «зелёным».
+          pip install pytest pytest-playwright playwright Pillow trimesh scipy scikit-image mapbox-earcut shapely
           python -m playwright install --with-deps chromium
       - name: Start web server
         run: |
@@ -257,7 +259,9 @@ jobs:
       - name: Install deps
         run: |
           pip install -r requirements.txt
-          pip install pytest playwright Pillow trimesh scipy scikit-image mapbox-earcut shapely
+          # pytest-playwright обязателен: без него фикстура page не находится и все
+          # e2e падают на setup. Именно это 13 прогонов подряд выглядело «зелёным».
+          pip install pytest pytest-playwright playwright Pillow trimesh scipy scikit-image mapbox-earcut shapely
           python -m playwright install --with-deps chromium
       - name: Start web server
         run: |
