@@ -69,8 +69,19 @@ def screenshot(page: Page, name: str):
     assert sz >= 5120, f"{name}: снимок {sz} байт — пустой/не отрисован"
     return out
 
+@pytest.fixture(scope="module")
 def base_url():
-    return os.environ.get("E2E_URL", "http://127.0.0.1:8080/index.html")
+    """Адрес приложения для e2e.
+
+    ВАЖНО: декоратор @pytest.fixture был потерян при одной из правок.
+    Из-за этого pytest не подставлял URL, в тест попадал объект-функция,
+    и Playwright падал с «url: expected string, got undefined». Тест
+    qa-extra при этом годами считался «зелёным», потому что код возврата
+    глушился через «| tee» и «|| true».
+    """
+    url = os.environ.get("E2E_URL", "http://127.0.0.1:8080/index.html")
+    assert isinstance(url, str) and url.startswith("http"), f"плохой E2E_URL: {url!r}"
+    return url
 
 def test_e2e_extra_20_models(page: Page, base_url):
     models = load_20_random(seed=123)
