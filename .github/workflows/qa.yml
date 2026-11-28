@@ -168,27 +168,37 @@ jobs:
       - name: Show e2e log
         if: always()
         run: cat /tmp/e2e.log | tail -n 120
-      - name: Size gate — каждый PNG ≥5KB, всего 13
+      - name: Size gate — каждый PNG ≥5KB, всего ≥18
         if: always()
         run: |
           ls -lh docs/qa/
           echo "=== size gate ==="
           count=$(ls docs/qa/*.png 2>/dev/null | wc -l)
           echo "found $count png"
-          if [ "$count" -lt 13 ]; then echo "FAIL: expected 13 PNG, found $count"; ls -R docs/qa/; exit 1; fi
+          # 13 старых + 5 новых (панели, которые правятся вслепую)
+          if [ "$count" -lt 18 ]; then echo "FAIL: expected ≥18 PNG, found $count"; ls -R docs/qa/; exit 1; fi
           for f in docs/qa/*.png; do
             sz=$(stat -c%s "$f")
             echo "$f $sz bytes"
             if [ "$sz" -lt 5120 ]; then echo "FAIL: $f <5KB ($sz)"; exit 1; fi
           done
           echo "size gate OK"
+      # ГЛАЗА АГЕНТА: коммитим скриншоты в ветку, чтобы их можно было посмотреть.
+      # Раньше здесь была жёстко прописана ветка arena/84988ed1-..., из-за чего на
+      # любой другой ветке шаг молча пропускался и скриншоты никто не видел.
       - name: Commit screenshots (arena only)
-        if: always() && github.ref == 'refs/heads/arena/84988ed1-no-need-to-be-a-smart-aleck'
+        if: always() && startsWith(github.ref, 'refs/heads/arena/')
         run: |
           git config user.name "arena-ai-coding-agent[bot]"
           git config user.email "298482267+arena-ai-coding-agent[bot]@users.noreply.github.com"
           git add docs/qa/*.png || true
-          if git diff --cached --quiet; then echo "no new screenshots"; else git commit -m "qa: e2e screenshots 13 png ($(ls docs/qa/*.png | wc -l) files, $(du -sh docs/qa | cut -f1))" && git push origin HEAD; fi
+          if git diff --cached --quiet; then
+            echo "no new screenshots"
+          else
+            COUNT=$(ls docs/qa/*.png 2>/dev/null | wc -l)
+            git commit -m "qa: скриншоты интерфейса ($COUNT png, $(du -sh docs/qa | cut -f1))"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

@@ -218,3 +218,52 @@ def test_13_metrics_toggle(page: Page, base_url):
     page.wait_for_timeout(400)
     screenshot(page, "13-metrics-toggle2.png")
     assert not any("pageerror" in e for e in errs)
+
+
+def test_14_my_panels(page: Page, base_url):
+    """Скриншоты панелей, которые я правлю вслепую.
+
+    Каждая панель снимается открытой, затем проверяется, что одновременно
+    открыта ровно ОДНА — это был реальный баг (две панели висели разом).
+    """
+    errs = goto_app(page, base_url)
+
+    def open_panel(btn_id, pop_id, name):
+        page.click(f"#{btn_id}")
+        page.wait_for_timeout(600)
+        shot = screenshot(page, name)
+        # ровно одна открытая панель
+        opened = page.evaluate(
+            "Array.from(document.querySelectorAll('.popover.show')).map(e => e.id)")
+        assert len(opened) == 1, f"открыто панелей: {opened}"
+        assert pop_id in opened, f"не открылась {pop_id}, открыто {opened}"
+        page.click(f"#{btn_id}")          # закрыть
+        page.wait_for_timeout(300)
+        return shot
+
+    open_panel("btnParts", "popParts", "14-parts-panel.png")
+    open_panel("btnCompare", "popCompare", "15-compare-panel.png")
+    open_panel("btnParts", "popParts", "16-parts-again.png")
+
+    # открыли вторую панель при открытой первой — первая должна закрыться
+    page.click("#btnParts")
+    page.wait_for_timeout(400)
+    page.click("#btnCompare")
+    page.wait_for_timeout(600)
+    opened = page.evaluate(
+        "Array.from(document.querySelectorAll('.popover.show')).map(e => e.id)")
+    screenshot(page, "17-only-one-panel.png")
+    assert len(opened) == 1, f"панели перекрываются: {opened}"
+
+    # «До/После»: после выбора пары рабочая деталь должна скрыться
+    chips = page.locator("#compareGrid .chip")
+    if chips.count() > 0:
+        chips.nth(0).click()
+        page.wait_for_timeout(1200)
+        screenshot(page, "18-compare-after.png")
+        # режим показан явно — активная кнопка одна
+        active = page.evaluate(
+            "Array.from(document.querySelectorAll('.compare-modes .chip.active')).map(e => e.textContent)")
+        assert len(active) == 1, f"активных режимов: {active}"
+
+    assert not any("pageerror" in e for e in errs), errs
