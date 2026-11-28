@@ -2,149 +2,159 @@
 platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.11.18/x64/bin/python
 cachedir: .pytest_cache
 rootdir: /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck.
+plugins: playwright-0.10.0
 collecting ... collected 14 items
 
-tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden ERROR
-tests/e2e/test_e2e.py::test_02_btnBack_no_crash ERROR
-tests/e2e/test_e2e.py::test_03_btnUndo ERROR
-tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl ERROR
-tests/e2e/test_e2e.py::test_05_btnMore_popover ERROR
-tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active ERROR
-tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast ERROR
-tests/e2e/test_e2e.py::test_08_btnView_cycles ERROR
-tests/e2e/test_e2e.py::test_09_btnMaterial_popover ERROR
-tests/e2e/test_e2e.py::test_10_window_buttons_call_api ERROR
-tests/e2e/test_e2e.py::test_11_escape_close ERROR
-tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model ERROR
-tests/e2e/test_e2e.py::test_13_metrics_toggle ERROR
-tests/e2e/test_e2e.py::test_14_my_panels ERROR
+tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden[chromium] [screenshot] docs/qa/01-splash-hidden.png 93091 bytes
+PASSED
+tests/e2e/test_e2e.py::test_02_btnBack_no_crash[chromium] [screenshot] docs/qa/02-btnBack.png 96733 bytes
+PASSED
+tests/e2e/test_e2e.py::test_03_btnUndo[chromium] [screenshot] docs/qa/03-btnUndo.png 97176 bytes
+PASSED
+tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl[chromium] [screenshot] docs/qa/04-btnExport.png 97934 bytes
+PASSED
+tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 112619 bytes
+[screenshot] docs/qa/05-popover-close.png 93448 bytes
+PASSED
+tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active[chromium] [screenshot] docs/qa/06-dock-fix.png 98412 bytes
+[screenshot] docs/qa/06-dock-force.png 98257 bytes
+[screenshot] docs/qa/06-dock-keep.png 98391 bytes
+PASSED
+tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast[chromium] [screenshot] docs/qa/07-optimize-no-supports.png 108161 bytes
+PASSED
+tests/e2e/test_e2e.py::test_08_btnView_cycles[chromium] [screenshot] docs/qa/08-view-0.png 99254 bytes
+[screenshot] docs/qa/08-view-1.png 99254 bytes
+[screenshot] docs/qa/08-view-2.png 99249 bytes
+[screenshot] docs/qa/08-view-3.png 99249 bytes
+PASSED
+tests/e2e/test_e2e.py::test_09_btnMaterial_popover[chromium] [screenshot] docs/qa/09-material-open.png 106791 bytes
+[screenshot] docs/qa/09-material-select.png 111555 bytes
+PASSED
+tests/e2e/test_e2e.py::test_10_window_buttons_call_api[chromium] [screenshot] docs/qa/10-min.png 93120 bytes
+[screenshot] docs/qa/10-max.png 93127 bytes
+[screenshot] docs/qa/10-close.png 93138 bytes
+PASSED
+tests/e2e/test_e2e.py::test_11_escape_close[chromium] [screenshot] docs/qa/11-escape.png 93091 bytes
+PASSED
+tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model[chromium] [screenshot] docs/qa/12-cta.png 102421 bytes
+PASSED
+tests/e2e/test_e2e.py::test_13_metrics_toggle[chromium] [screenshot] docs/qa/13-metrics-toggle.png 90979 bytes
+[screenshot] docs/qa/13-metrics-toggle2.png 93091 bytes
+PASSED
+tests/e2e/test_e2e.py::test_14_my_panels[chromium] [21:32:56] start, ошибок при загрузке: 0
+[screenshot] docs/qa/14-parts-panel.png 116236 bytes
+[21:32:57] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 116236 байт
+[21:32:57] btnParts повторно -> открыто []
+[21:32:57] PAGEERROR loadOne is not defined
+[screenshot] docs/qa/15-compare-panel.png 88606 bytes
+[21:32:58] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 88606 байт
+[21:32:58] btnCompare повторно -> открыто []
+[21:32:59] PAGEERROR loadOne is not defined
+[screenshot] docs/qa/16-only-one-panel.png 88606 bytes
+[21:33:00] две кнопки подряд -> открыто ['popCompare']
+[21:33:00] активный режим: ['after']
+[21:33:00] PAGEERROR loadOne is not defined
+[screenshot] docs/qa/17-compare-before.png 69115 bytes
+[21:33:01] режим «До»: снимок 69115 байт
+[21:33:01] PAGEERROR loadOne is not defined
+[screenshot] docs/qa/18-compare-after.png 88101 bytes
+[21:33:03] режим «После»: снимок 88101 байт
+[21:33:03] тест пройден
+FAILED
 
-==================================== ERRORS ====================================
-___________ ERROR at setup of test_01_no_pageerror_and_splash_hidden ___________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 68
-  def test_01_no_pageerror_and_splash_hidden(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
+=================================== FAILURES ===================================
+_________________________ test_14_my_panels[chromium] __________________________
 
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:68
-__________________ ERROR at setup of test_02_btnBack_no_crash __________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 84
-  def test_02_btnBack_no_crash(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
+page = <Page url='http://127.0.0.1:8080/index.html'>
+base_url = 'http://127.0.0.1:8080/index.html'
 
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:84
-______________________ ERROR at setup of test_03_btnUndo _______________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 92
-  def test_03_btnUndo(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
+    def test_14_my_panels(page: Page, base_url):
+        """Скриншоты панелей, которые я правлю вслепую.
+    
+        Проверяем ровно те вещи, из-за которых владелец присылал баги:
+        открыта ОДНА панель (не две), панель реально появилась, режим
+        «До/После» подсвечен.
+        """
+        errors = goto_app(page, base_url)
+        page.on("pageerror", lambda e: _diag(f"PAGEERROR {e}"))
+        pathlib.Path("docs/qa/e2e-diag.log").write_text("", encoding="utf-8")
+        _diag(f"start, ошибок при загрузке: {len(errors)}")
+    
+        def open_panel(btn_id, pop_id, name):
+            page.click(f"#{btn_id}")
+            page.wait_for_timeout(700)
+            shot = screenshot(page, name)
+            opened = _opened(page)
+            _diag(f"{btn_id} -> открыто {opened}, снимок {shot} {shot.stat().st_size} байт")
+            assert opened == [pop_id], f"после клика {btn_id} открыто {opened}, ожидалось [{pop_id}]"
+            # закрыть повторным кликом — тоже проверяемый сценарий
+            page.click(f"#{btn_id}")
+            page.wait_for_timeout(400)
+            closed = _opened(page)
+            _diag(f"{btn_id} повторно -> открыто {closed}")
+            assert closed == [], f"повторный клик {btn_id} не закрыл панель: {closed}"
+    
+        open_panel("btnParts", "popParts", "14-parts-panel.png")
+        open_panel("btnCompare", "popCompare", "15-compare-panel.png")
+    
+        # Открыта одна панель, кликаем по второй кнопке — первая обязана закрыться.
+        page.click("#btnParts")
+        page.wait_for_timeout(500)
+        page.click("#btnCompare")
+        page.wait_for_timeout(700)
+        both = _opened(page)
+        screenshot(page, "16-only-one-panel.png")
+        _diag(f"две кнопки подряд -> открыто {both}")
+        assert both == ["popCompare"], f"панели перекрываются: {both}"
+    
+        # «До/После»: режим должен быть подсвечен ровно один
+        active = page.evaluate(
+            "Array.from(document.querySelectorAll('.compare-modes .chip.active')).map(e=>e.dataset.mode)")
+        _diag(f"активный режим: {active}")
+        assert len(active) == 1, f"активных режимов {active}, должен быть один"
+    
+        # переключение «До» — сцена обязана остаться непустой
+        page.click("#compareBefore")
+        page.wait_for_timeout(1500)
+        shot = screenshot(page, "17-compare-before.png")
+        _diag(f"режим «До»: снимок {shot.stat().st_size} байт")
+    
+        page.click("#compareAfter")
+        page.wait_for_timeout(1500)
+        shot = screenshot(page, "18-compare-after.png")
+        _diag(f"режим «После»: снимок {shot.stat().st_size} байт")
+    
+        _diag("тест пройден")
+>       assert not any("pageerror" in e for e in errors), errors
+E       AssertionError: ['console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
+E             at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
+E             at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
+E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
+E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
+E             at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
+E             at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
+E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
+E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2034 26 ReferenceError: loadOne is not defined
+E             at renderCompare (http://127.0.0.1:8080/js/app.js:2034:26)
+E             at setMode (http://127.0.0.1:8080/js/app.js:2136:5)
+E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2138:71)', 'pageerror: loadOne is not defined', ...]
+E       assert not True
+E        +  where True = any(<generator object test_14_my_panels.<locals>.<genexpr> at 0x7d6867268110>)
 
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:92
-______________ ERROR at setup of test_04_btnExport_calls_save_stl ______________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 100
-  def test_04_btnExport_calls_save_stl(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:100
-__________________ ERROR at setup of test_05_btnMore_popover ___________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 111
-  def test_05_btnMore_popover(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:111
-______________ ERROR at setup of test_06_dock_tools_toggle_active ______________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 124
-  def test_06_dock_tools_toggle_active(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:124
-______ ERROR at setup of test_07_btnOptimize_without_supports_shows_toast ______
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 136
-  def test_07_btnOptimize_without_supports_shows_toast(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:136
-___________________ ERROR at setup of test_08_btnView_cycles ___________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 146
-  def test_08_btnView_cycles(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:146
-________________ ERROR at setup of test_09_btnMaterial_popover _________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 154
-  def test_09_btnMaterial_popover(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:154
-______________ ERROR at setup of test_10_window_buttons_call_api _______________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 167
-  def test_10_window_buttons_call_api(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:167
-____________________ ERROR at setup of test_11_escape_close ____________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 178
-  def test_11_escape_close(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:178
-__________ ERROR at setup of test_12_centerHint_cta_calls_open_model ___________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 188
-  def test_12_centerHint_cta_calls_open_model(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:188
-___________________ ERROR at setup of test_13_metrics_toggle ___________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 210
-  def test_13_metrics_toggle(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:210
-_____________________ ERROR at setup of test_14_my_panels ______________________
-file /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py, line 243
-  def test_14_my_panels(page: Page, base_url):
-E       fixture 'page' not found
->       available fixtures: base_url, cache, capfd, capfdbinary, caplog, capsys, capsysbinary, capteesys, doctest_namespace, monkeypatch, pytestconfig, record_property, record_testsuite_property, record_xml_attribute, recwarn, subtests, tmp_path, tmp_path_factory, tmpdir, tmpdir_factory
->       use 'pytest --fixtures [testpath]' for help on them.
-
-/home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck./tests/e2e/test_e2e.py:243
+tests/e2e/test_e2e.py:341: AssertionError
 =========================== short test summary info ============================
-ERROR tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden
-ERROR tests/e2e/test_e2e.py::test_02_btnBack_no_crash
-ERROR tests/e2e/test_e2e.py::test_03_btnUndo
-ERROR tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl
-ERROR tests/e2e/test_e2e.py::test_05_btnMore_popover
-ERROR tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active
-ERROR tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast
-ERROR tests/e2e/test_e2e.py::test_08_btnView_cycles
-ERROR tests/e2e/test_e2e.py::test_09_btnMaterial_popover
-ERROR tests/e2e/test_e2e.py::test_10_window_buttons_call_api
-ERROR tests/e2e/test_e2e.py::test_11_escape_close
-ERROR tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model
-ERROR tests/e2e/test_e2e.py::test_13_metrics_toggle
-ERROR tests/e2e/test_e2e.py::test_14_my_panels
-============================== 14 errors in 0.08s ==============================
+FAILED tests/e2e/test_e2e.py::test_14_my_panels[chromium] - AssertionError: ['console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
+      at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
+      at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
+      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
+      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
+      at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
+      at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
+      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
+      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2034 26 ReferenceError: loadOne is not defined
+      at renderCompare (http://127.0.0.1:8080/js/app.js:2034:26)
+      at setMode (http://127.0.0.1:8080/js/app.js:2136:5)
+      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2138:71)', 'pageerror: loadOne is not defined', ...]
+assert not True
+ +  where True = any(<generator object test_14_my_panels.<locals>.<genexpr> at 0x7d6867268110>)
+======================== 1 failed, 13 passed in 47.76s =========================
