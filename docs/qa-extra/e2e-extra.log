@@ -1,8 +1,6 @@
 ============================= test session starts ==============================
 platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.11.18/x64/bin/python
-playwright: OK
 cachedir: .pytest_cache
-playwright: OK
 rootdir: /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-aleck.
 plugins: playwright-0.10.0
 collecting ... collected 1 item
@@ -11,7 +9,7 @@ tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium] FAILED
 
 =================================== FAILURES ===================================
 ______________________ test_e2e_extra_20_models[chromium] ______________________
-tests/e2e/test_e2e_extra.py:62: in test_e2e_extra_20_models
+tests/e2e/test_e2e_extra.py:96: in test_e2e_extra_20_models
     page.goto(base_url, wait_until="domcontentloaded", timeout=15000)
 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/sync_api/_generated.py:18561: in goto
     self._sync(
@@ -46,4 +44,4 @@ tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium]
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
 FAILED tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium] - playwright._impl.protocol.validator_primitives.ValidationError: url: expected string, got undefined
-========================= 1 failed, 1 warning in 0.92s =========================
+========================= 1 failed, 1 warning in 2.14s =========================
