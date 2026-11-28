@@ -10,6 +10,40 @@ try:
 except ImportError:
     pytest.skip("playwright not installed — e2e-extra only in CI", allow_module_level=True)
 
+# ——— ФИКСТУРЫ ПРЯМО В МОДУЛЕ ———
+# conftest.py в CI не сработал: фикстуры не регистрировались, и все тесты падали
+# на «fixture 'page' not found». Объявление здесь снимает зависимость от правил
+# обнаружения, версии плагина и поведения importorskip.
+try:
+    from playwright.sync_api import sync_playwright as _sync_playwright
+    _PW_ERROR = None
+except Exception as _exc:  # noqa: BLE001
+    _sync_playwright = None
+    _PW_ERROR = f"{type(_exc).__name__}: {_exc}"
+
+
+@pytest.fixture(scope="session")
+def browser():
+    if _sync_playwright is None:
+        pytest.fail(f"playwright недоступен: {_PW_ERROR} — e2e не выполнимы")
+    with _sync_playwright() as p:
+        try:
+            b = p.chromium.launch(args=["--no-sandbox", "--disable-dev-shm-usage"])
+        except Exception as exc:  # noqa: BLE001
+            pytest.fail(f"Chromium не запускается: {exc}")
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page(browser):
+    context = browser.new_context(viewport={"width": 1280, "height": 800},
+                                 device_scale_factor=1)
+    pg = context.new_page()
+    pg.set_default_timeout(15000)
+    yield pg
+    context.close()
+
 MANIFEST = pathlib.Path("tests/corpus/manifest.json")
 
 def load_20_random(seed=123):

@@ -222,8 +222,13 @@ jobs:
           else
             COUNT=$(ls docs/qa/*.png 2>/dev/null | wc -l)
             git commit -m "qa: скриншоты интерфейса ($COUNT png, $(du -sh docs/qa | cut -f1))"
-            git push origin "HEAD:${{ github.ref_name }}"
-            echo "закоммичено и отправлено"
+            # гонка: агент мог запушить, пока шёл прогон — подтягиваем и пробуем снова
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${{ github.ref_name }}"; then echo "отправлено"; break; fi
+              echo "push не прошёл (попытка $attempt), rebase и повтор"
+              git pull --rebase origin "${{ github.ref_name }}" || true
+              sleep 3
+            done
           fi
       - name: Upload screenshots
         if: always()

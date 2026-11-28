@@ -10,6 +10,47 @@ try:
 except ImportError:
     pytest.skip("playwright not installed — e2e only in qa.yml", allow_module_level=True)
 
+# ——— ФИКСТУРЫ ПРЯМО В МОДУЛЕ ———
+# conftest.py в CI не сработал: фикстуры не регистрировались, и все тесты падали
+# на «fixture 'page' not found». Объявление здесь снимает зависимость от правил
+# обнаружения, версии плагина и поведения importorskip.
+try:
+    from playwright.sync_api import sync_playwright as _sync_playwright
+    _PW_ERROR = None
+except Exception as _exc:  # noqa: BLE001
+    _sync_playwright = None
+    _PW_ERROR = f"{type(_exc).__name__}: {_exc}"
+
+
+def pytest_report_header(config):
+    """Видно в логе: есть playwright или нет. Молчание скрывало проблему."""
+    msg = "playwright: " + ("OK" if _PW_ERROR is None else f"НЕДОСТУПЕН ({_PW_ERROR})")
+    print(msg)
+    return msg
+
+
+@pytest.fixture(scope="session")
+def browser():
+    if _sync_playwright is None:
+        pytest.fail(f"playwright недоступен: {_PW_ERROR} — e2e не выполнимы")
+    with _sync_playwright() as p:
+        try:
+            b = p.chromium.launch(args=["--no-sandbox", "--disable-dev-shm-usage"])
+        except Exception as exc:  # noqa: BLE001
+            pytest.fail(f"Chromium не запускается: {exc}")
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page(browser):
+    context = browser.new_context(viewport={"width": 1280, "height": 800},
+                                 device_scale_factor=1)
+    pg = context.new_page()
+    pg.set_default_timeout(15000)
+    yield pg
+    context.close()
+
 # helper to start server is in qa.yml; here we assume http://127.0.0.1:8080/index.html
 
 @pytest.fixture(scope="module")
