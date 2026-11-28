@@ -98,3 +98,16 @@ def test_camera_fits_into_free_area():
     assert "freeRect" in body, "вписывание не учитывает занятую область"
     assert "bottom-center" in body, "док не учитывается"
     assert "shiftIntoFree" in FIT_JS, "нет сдвига кадра в свободную область"
+
+
+def test_titlebar_not_lying_about_empty_canvas():
+    """Стартовая деталь видна, а заголовок писал «Полотно пусто»."""
+    i = JS.index("function syncTitlebar")
+    body = JS[i:i + 700]
+    assert "Полотно пусто" not in body, "заголовок снова врёт про пустое полотно"
+    assert "Демо-деталь" in body, "нет честного описания стартовой детали"
+
+
+def test_startup_bracket_is_framed():
+    """Стартовая деталь уходила за нижнюю границу окна."""
+    assert "fitCameraToObject(bracket" in JS, "стартовая деталь не вписывается в кадр"

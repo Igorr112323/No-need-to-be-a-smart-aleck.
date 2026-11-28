@@ -85,7 +85,9 @@ function syncTitlebar(){
   if(!titlebarSubtitle) return;
   if(importedName) titlebarSubtitle.textContent = importedName;
   else if(state && state.optimized) titlebarSubtitle.textContent = 'Оптимизировано · ' + Math.round((state.currentRelief||0.4)*100) + '%';
-  else titlebarSubtitle.textContent = 'Полотно пусто';
+  // «Полотно пусто» было неправдой: на полотне стартовая деталь-кронштейн,
+  // её видно на снимке 01-splash-hidden. Пишем то, что есть на самом деле.
+  else titlebarSubtitle.textContent = 'Демо-деталь · кронштейн';
 }
 if(metricsToggle && metricsPanel){
   metricsToggle.addEventListener('click', (e)=>{
@@ -249,7 +251,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.localClippingEnabled = true;
 
 const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(115, 95, 115);
+camera.position.set(115, 95, 115);  // стартовый ракурс; точное вписывание — ниже
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 12, 0);
 controls.enableDamping = true;
@@ -327,6 +329,11 @@ const horizPlate = (() => {
 const bracket = new THREE.Group();
 bracket.add(vertPlate, horizPlate);
 scene.add(bracket);
+
+// Стартовая деталь тоже вписывается в свободную область кадра: на снимке
+// 14-parts-panel её низ уходил за нижнюю границу окна, а верх — под бейдж.
+// rAF — потому что fitCameraToObject объявлена ниже по файлу.
+requestAnimationFrame(() => { try { fitCameraToObject(bracket, { padding: 1.02 }); } catch (e) {} });
 
 const supportsGroup = new THREE.Group(); supportsGroup.name = 'supports';
 const forcesGroup = new THREE.Group(); forcesGroup.name = 'forces';
