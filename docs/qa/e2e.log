@@ -5,57 +5,57 @@ rootdir: /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-al
 plugins: playwright-0.10.0
 collecting ... collected 14 items
 
-tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden[chromium] [screenshot] docs/qa/01-splash-hidden.png 76984 bytes
+tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden[chromium] [screenshot] docs/qa/01-splash-hidden.png 77414 bytes
 PASSED
-tests/e2e/test_e2e.py::test_02_btnBack_no_crash[chromium] [screenshot] docs/qa/02-btnBack.png 80984 bytes
+tests/e2e/test_e2e.py::test_02_btnBack_no_crash[chromium] [screenshot] docs/qa/02-btnBack.png 80599 bytes
 PASSED
 tests/e2e/test_e2e.py::test_03_btnUndo[chromium] [screenshot] docs/qa/03-btnUndo.png 81540 bytes
 PASSED
-tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl[chromium] [screenshot] docs/qa/04-btnExport.png 81827 bytes
+tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl[chromium] [screenshot] docs/qa/04-btnExport.png 82339 bytes
 PASSED
-tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 96589 bytes
-[screenshot] docs/qa/05-popover-close.png 77113 bytes
+tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 97504 bytes
+[screenshot] docs/qa/05-popover-close.png 77792 bytes
 PASSED
-tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active[chromium] [screenshot] docs/qa/06-dock-fix.png 83848 bytes
-[screenshot] docs/qa/06-dock-force.png 83768 bytes
-[screenshot] docs/qa/06-dock-keep.png 84231 bytes
+tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active[chromium] [screenshot] docs/qa/06-dock-fix.png 83964 bytes
+[screenshot] docs/qa/06-dock-force.png 83875 bytes
+[screenshot] docs/qa/06-dock-keep.png 84341 bytes
 PASSED
-tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast[chromium] [screenshot] docs/qa/07-optimize-no-supports.png 93131 bytes
+tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast[chromium] [screenshot] docs/qa/07-optimize-no-supports.png 93929 bytes
 PASSED
-tests/e2e/test_e2e.py::test_08_btnView_cycles[chromium] [screenshot] docs/qa/08-view-0.png 83140 bytes
-[screenshot] docs/qa/08-view-1.png 83140 bytes
-[screenshot] docs/qa/08-view-2.png 83136 bytes
-[screenshot] docs/qa/08-view-3.png 83136 bytes
+tests/e2e/test_e2e.py::test_08_btnView_cycles[chromium] [screenshot] docs/qa/08-view-0.png 83126 bytes
+[screenshot] docs/qa/08-view-1.png 83126 bytes
+[screenshot] docs/qa/08-view-2.png 83119 bytes
+[screenshot] docs/qa/08-view-3.png 83119 bytes
 PASSED
-tests/e2e/test_e2e.py::test_09_btnMaterial_popover[chromium] [screenshot] docs/qa/09-material-open.png 92577 bytes
-[screenshot] docs/qa/09-material-select.png 95380 bytes
+tests/e2e/test_e2e.py::test_09_btnMaterial_popover[chromium] [screenshot] docs/qa/09-material-open.png 92300 bytes
+[screenshot] docs/qa/09-material-select.png 94808 bytes
 PASSED
-tests/e2e/test_e2e.py::test_10_window_buttons_call_api[chromium] [screenshot] docs/qa/10-min.png 76980 bytes
+tests/e2e/test_e2e.py::test_10_window_buttons_call_api[chromium] [screenshot] docs/qa/10-min.png 76981 bytes
 [screenshot] docs/qa/10-max.png 76953 bytes
 [screenshot] docs/qa/10-close.png 76988 bytes
 PASSED
-tests/e2e/test_e2e.py::test_11_escape_close[chromium] [screenshot] docs/qa/11-escape.png 76823 bytes
+tests/e2e/test_e2e.py::test_11_escape_close[chromium] [screenshot] docs/qa/11-escape.png 76969 bytes
 PASSED
-tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model[chromium] [screenshot] docs/qa/12-cta.png 85401 bytes
+tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model[chromium] [screenshot] docs/qa/12-cta.png 85985 bytes
 PASSED
-tests/e2e/test_e2e.py::test_13_metrics_toggle[chromium] [screenshot] docs/qa/13-metrics-toggle.png 74872 bytes
-[screenshot] docs/qa/13-metrics-toggle2.png 76930 bytes
+tests/e2e/test_e2e.py::test_13_metrics_toggle[chromium] [screenshot] docs/qa/13-metrics-toggle.png 75059 bytes
+[screenshot] docs/qa/13-metrics-toggle2.png 76976 bytes
 PASSED
-tests/e2e/test_e2e.py::test_14_my_panels[chromium] [22:20:47] start, ошибок при загрузке: 0
-[screenshot] docs/qa/14-parts-panel.png 100214 bytes
-[22:20:48] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 100214 байт
-[22:20:49] btnParts повторно -> открыто []
+tests/e2e/test_e2e.py::test_14_my_panels[chromium] [22:56:52] start, ошибок при загрузке: 0
+[screenshot] docs/qa/14-parts-panel.png 100745 bytes
+[22:56:53] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 100745 байт
+[22:56:53] btnParts повторно -> открыто []
 [screenshot] docs/qa/15-compare-panel.png 94085 bytes
-[22:20:49] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 94085 байт
-[22:20:50] btnCompare повторно -> открыто []
+[22:56:54] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 94085 байт
+[22:56:54] btnCompare повторно -> открыто []
 [screenshot] docs/qa/16-only-one-panel.png 94085 bytes
-[22:20:51] две кнопки подряд -> открыто ['popCompare']
-[22:20:51] активный режим: ['after']
+[22:56:56] две кнопки подряд -> открыто ['popCompare']
+[22:56:56] активный режим: ['after']
 [screenshot] docs/qa/17-compare-before.png 70972 bytes
-[22:20:53] режим «До»: снимок 70972 байт
+[22:56:57] режим «До»: снимок 70972 байт
 [screenshot] docs/qa/18-compare-after.png 93206 bytes
-[22:20:54] режим «После»: снимок 93206 байт
-[22:20:54] тест пройден
+[22:56:59] режим «После»: снимок 93206 байт
+[22:56:59] тест пройден
 PASSED
 
-============================= 14 passed in 47.05s ==============================
+============================= 14 passed in 49.44s ==============================
