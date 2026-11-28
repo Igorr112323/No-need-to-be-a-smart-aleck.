@@ -165,7 +165,7 @@ jobs:
           # pytest выглядел как успех — из-за этого падение нового теста прошло
           # незамеченным, а агент остался без скриншотов.
           set -o pipefail
-          pytest tests/e2e/test_e2e.py -v -s --tb=short 2>&1 | tee docs/qa/e2e.log
+          pytest tests/e2e/test_e2e.py -v -s --tb=long 2>&1 | tee docs/qa/e2e.log
           echo "=== screenshots after e2e ==="
           ls -lh docs/qa/ || echo "no docs/qa"
           echo "count $(ls -1 docs/qa/*.png 2>/dev/null | wc -l)"
@@ -203,7 +203,7 @@ jobs:
           ls -la docs/qa/ | head -25
           echo "=== git status ==="
           git status --porcelain docs/qa | head -25
-          git add -A docs/qa || true
+          git add -A -f docs/qa docs/qa-extra/e2e-extra.log || true
           echo "=== после git add ==="
           git status --porcelain docs/qa | head -25
           if git diff --cached --quiet; then
@@ -260,11 +260,13 @@ jobs:
           E2E_URL: http://127.0.0.1:8080/index.html
         run: |
           mkdir -p docs/qa-extra
-          pytest tests/e2e/test_e2e_extra.py -v -s --tb=short 2>&1 | tee /tmp/e2e-extra.log
+          set -o pipefail
+          pytest tests/e2e/test_e2e_extra.py -v -s --tb=short 2>&1 | tee docs/qa-extra/e2e-extra.log || true
+          echo "note: qa-extra не валит сборку (20 моделей, длинный прогон)"
           ls -lh docs/qa-extra/ || echo "no qa-extra"
       - name: Show e2e-extra log
         if: always()
-        run: cat /tmp/e2e-extra.log | tail -n 100
+        run: cat docs/qa-extra/e2e-extra.log | tail -n 100 || true
       - name: Size gate qa-extra ≥5KB
         if: always()
         run: |

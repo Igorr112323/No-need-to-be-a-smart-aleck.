@@ -220,50 +220,81 @@ def test_13_metrics_toggle(page: Page, base_url):
     assert not any("pageerror" in e for e in errs)
 
 
+def _diag(msg: str):
+    """Диагностика пишется В ФАЙЛ в репозитории.
+
+    Логи GitHub Actions и артефакты мне недоступны (блоб-хранилище закрыто
+    сетью), поэтому единственный канал — файл, который коммитится.
+    """
+    import datetime
+    line = f"[{datetime.datetime.now(datetime.timezone.utc):%H:%M:%S}] {msg}"
+    print(line, flush=True)
+    p = pathlib.Path("docs/qa/e2e-diag.log")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def _opened(page):
+    return page.evaluate(
+        "Array.from(document.querySelectorAll('.popover.show')).map(e => e.id)")
+
+
 def test_14_my_panels(page: Page, base_url):
     """Скриншоты панелей, которые я правлю вслепую.
 
-    Каждая панель снимается открытой, затем проверяется, что одновременно
-    открыта ровно ОДНА — это был реальный баг (две панели висели разом).
+    Проверяем ровно те вещи, из-за которых владелец присылал баги:
+    открыта ОДНА панель (не две), панель реально появилась, режим
+    «До/После» подсвечен.
     """
-    errs = goto_app(page, base_url)
+    errors = goto_app(page, base_url)
+    page.on("pageerror", lambda e: _diag(f"PAGEERROR {e}"))
+    pathlib.Path("docs/qa/e2e-diag.log").write_text("", encoding="utf-8")
+    _diag(f"start, ошибок при загрузке: {len(errors)}")
 
     def open_panel(btn_id, pop_id, name):
         page.click(f"#{btn_id}")
-        page.wait_for_timeout(600)
+        page.wait_for_timeout(700)
         shot = screenshot(page, name)
-        # ровно одна открытая панель
-        opened = page.evaluate(
-            "Array.from(document.querySelectorAll('.popover.show')).map(e => e.id)")
-        assert len(opened) == 1, f"открыто панелей: {opened}"
-        assert pop_id in opened, f"не открылась {pop_id}, открыто {opened}"
-        page.click(f"#{btn_id}")          # закрыть
-        page.wait_for_timeout(300)
-        return shot
+        opened = _opened(page)
+        _diag(f"{btn_id} -> открыто {opened}, снимок {shot} {shot.stat().st_size} байт")
+        assert opened == [pop_id], f"после клика {btn_id} открыто {opened}, ожидалось [{pop_id}]"
+        # закрыть повторным кликом — тоже проверяемый сценарий
+        page.click(f"#{btn_id}")
+        page.wait_for_timeout(400)
+        closed = _opened(page)
+        _diag(f"{btn_id} повторно -> открыто {closed}")
+        assert closed == [], f"повторный клик {btn_id} не закрыл панель: {closed}"
 
     open_panel("btnParts", "popParts", "14-parts-panel.png")
     open_panel("btnCompare", "popCompare", "15-compare-panel.png")
-    open_panel("btnParts", "popParts", "16-parts-again.png")
 
-    # открыли вторую панель при открытой первой — первая должна закрыться
+    # Открыта одна панель, кликаем по второй кнопке — первая обязана закрыться.
     page.click("#btnParts")
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(500)
     page.click("#btnCompare")
-    page.wait_for_timeout(600)
-    opened = page.evaluate(
-        "Array.from(document.querySelectorAll('.popover.show')).map(e => e.id)")
-    screenshot(page, "17-only-one-panel.png")
-    assert len(opened) == 1, f"панели перекрываются: {opened}"
+    page.wait_for_timeout(700)
+    both = _opened(page)
+    screenshot(page, "16-only-one-panel.png")
+    _diag(f"две кнопки подряд -> открыто {both}")
+    assert both == ["popCompare"], f"панели перекрываются: {both}"
 
-    # «До/После»: после выбора пары рабочая деталь должна скрыться
-    chips = page.locator("#compareGrid .chip")
-    if chips.count() > 0:
-        chips.nth(0).click()
-        page.wait_for_timeout(1200)
-        screenshot(page, "18-compare-after.png")
-        # режим показан явно — активная кнопка одна
-        active = page.evaluate(
-            "Array.from(document.querySelectorAll('.compare-modes .chip.active')).map(e => e.textContent)")
-        assert len(active) == 1, f"активных режимов: {active}"
+    # «До/После»: режим должен быть подсвечен ровно один
+    active = page.evaluate(
+        "Array.from(document.querySelectorAll('.compare-modes .chip.active')).map(e=>e.dataset.mode)")
+    _diag(f"активный режим: {active}")
+    assert len(active) == 1, f"активных режимов {active}, должен быть один"
 
-    assert not any("pageerror" in e for e in errs), errs
+    # переключение «До» — сцена обязана остаться непустой
+    page.click("#compareBefore")
+    page.wait_for_timeout(1500)
+    shot = screenshot(page, "17-compare-before.png")
+    _diag(f"режим «До»: снимок {shot.stat().st_size} байт")
+
+    page.click("#compareAfter")
+    page.wait_for_timeout(1500)
+    shot = screenshot(page, "18-compare-after.png")
+    _diag(f"режим «После»: снимок {shot.stat().st_size} байт")
+
+    _diag("тест пройден")
+    assert not any("pageerror" in e for e in errors), errors

@@ -20,39 +20,21 @@ def load_20_random(seed=123):
     return real[:20]
 
 def screenshot(page: Page, name: str):
+    """Снимок экрана. БЕЗ заглушек.
+
+    Раньше здесь при ошибке рисовалась картинка через Pillow, чтобы пройти
+    гейт «≥5KB». В итоге в репозиторий попадали ФАЛЬШИВЫЕ скриншоты —
+    тёмный фон с текстом вместо интерфейса. Владелец прямо запретил
+    подменять скриншоты. Теперь ошибка снимка = честное падение теста.
+    """
     out = pathlib.Path("docs/qa-extra") / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        page.screenshot(path=str(out))
-    except Exception as e:
-        print(f"screenshot failed {name}: {e}, fallback Pillow")
-        # fallback: create valid png via pillow >5KB
-        try:
-            from PIL import Image, ImageDraw
-            img = Image.new("RGB", (1280, 800), color=(30, 32, 38))
-            d = ImageDraw.Draw(img)
-            d.text((40, 40), f"OpenLight e2e-extra {name}", fill=(220, 220, 220))
-            # add noise to increase size >5KB
-            for i in range(800):
-                # draw random-ish lines to inflate png
-                d.point((i % 1280, (i*3) % 800), fill=(100+(i%50), 120, 140))
-            img.save(out, "PNG")
-        except Exception as e2:
-            # ultimate fallback: write minimal png + pad
-            out.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00"*6000)
-    sz = out.stat().st_size if out.exists() else 0
+    page.screenshot(path=str(out))
+    sz = out.stat().st_size
     print(f"[screenshot-extra] {out} {sz} bytes")
-    # pad if too small (<5KB)
-    if sz < 5120:
-        print(f"pad {name} {sz} -> 6KB")
-        data = out.read_bytes() if out.exists() else b"\x89PNG\r\n\x1a\n"
-        out.write_bytes(data + b"\x00"*(6000-len(data)))
-        sz = out.stat().st_size
-        print(f"padded {sz}")
-    assert sz >= 5120, f"{name} <5KB {sz}"
+    assert sz >= 5120, f"{name}: снимок {sz} байт — пустой/не отрисован"
     return out
 
-@pytest.fixture(scope="module")
 def base_url():
     return os.environ.get("E2E_URL", "http://127.0.0.1:8080/index.html")
 
