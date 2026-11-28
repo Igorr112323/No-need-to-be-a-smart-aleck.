@@ -48,14 +48,21 @@ def test_titlebar_updates_after_model_load():
     assert "syncTitlebar();" in JS, "syncTitlebar снова не вызывается"
 
 
+FIT_JS = code_only((ROOT / "web/js/camera-fit.js").read_text(encoding="utf-8"))
+
+
 def test_camera_fit_uses_fov_not_constant():
-    """Модель обрезалась краями окна: камера ставилась по константам."""
-    assert "function fitCameraToObject" in JS
+    """Модель обрезалась краями окна: камера ставилась по константам.
+
+    Математика вписывания вынесена в web/js/camera-fit.js; числа проверяет
+    tests/test_camera_fit.py, здесь — что приложение её использует.
+    """
+    assert "fitCameraToObject" in JS
     assert "camera.position.set(110, 90, 110)" not in JS, \
         "вернулась жёсткая установка камеры — деталь снова обрежется"
-    # вписывание обязано учитывать и вертикальный, и горизонтальный угол
-    assert "hFov" in JS and "vFov" in JS
-    assert "padding" in JS
+    assert "fitToFreeRect" in JS, "приложение не вписывает модель в свободную область"
+    # вписывание обязано учитывать оба угла обзора
+    assert "hFov" in FIT_JS and "vFov" in FIT_JS
 
 
 def test_toast_does_not_cover_open_panel():
@@ -86,8 +93,8 @@ def test_camera_fits_into_free_area():
     На 15-compare-panel правый край модели был за панелью «До/После», а низ —
     за нижним доком. Камера должна вписывать модель в свободную область.
     """
-    assert "function computeFreeRect" in JS, "нет расчёта свободной области"
-    i = JS.index("function fitCameraToObject")
-    body = JS[i:i + 2600]
-    assert "computeFreeRect" in body, "вписывание не учитывает занятую область"
-    assert "shift" in body, "нет сдвига кадра в свободную область"
+    assert "function occupiedInsets" in JS, "нет расчёта занятой интерфейсом области"
+    body = JS[JS.index("function occupiedInsets"):JS.index("function frameCompareView")]
+    assert "freeRect" in body, "вписывание не учитывает занятую область"
+    assert "bottom-center" in body, "док не учитывается"
+    assert "shiftIntoFree" in FIT_JS, "нет сдвига кадра в свободную область"

@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+import { freeRect, fitToFreeRect } from './camera-fit.js';
 import { state, DENSITIES, MATERIAL_LABELS, BRACKET_VOLUME_CM3, computeWeightGram, computeWeightAfter, computeSafety, pushHistory, popHistory, genId, setMaterial, setProcess } from './state.js';
 
 // ——— ранние состояния (до любых функций, чтобы не было TDZ) ———
@@ -2085,77 +2086,46 @@ function exitCompare() {
 // модель краями окна: на снимке 14-parts-panel видно, что деталь уходит за
 // нижнюю и левую границы. Теперь расстояние считается по вертикальному и
 // горизонтальному углу обзора отдельно, с запасом 15 %.
-// Свободная область кадра: минус открытая панель справа и нижний док.
-// Камера обязана вписывать модель сюда, иначе деталь уходит под интерфейс.
-function computeFreeRect() {
+// ——— ВПИСЫВАНИЕ МОДЕЛИ В СВОБОДНУЮ ОБЛАСТЬ КАДРА ———
+// Сама математика живёт в ./camera-fit.js и проверяется числами в Node
+// (tests/test_camera_fit.py), а не «на глаз» по скриншоту: две правки подряд
+// вслепую только ухудшили кадр — камера уезжала в бесконечность, а деталь
+// уходила в противоположную сторону.
+function occupiedInsets() {
+  // Сколько пикселей кадра занято интерфейсом: панель справа, док снизу.
   const w = window.innerWidth, h = window.innerHeight;
-  let right = 0, bottom = 0;
+  const insets = { left: 0, top: 0, right: 0, bottom: 0 };
   try {
     const pop = document.querySelector('.popover.show');
     if (pop) {
       const r = pop.getBoundingClientRect();
-      // панель считается занятой, только если она у правого края
-      if (r.right > w - 40) right = Math.max(0, w - r.left + 16);
+      if (r.right > w - 40) insets.right = Math.max(0, w - r.left + 16);
+      else if (r.left < 40) insets.left = Math.max(0, r.right + 16);
     }
     const dock = document.querySelector('.bottom-center');
     if (dock) {
       const d = dock.getBoundingClientRect();
-      bottom = Math.max(0, h - d.top + 16);
+      insets.bottom = Math.max(0, h - d.top + 16);
     }
-  } catch (e) { /* не критично: вписываем в полный кадр */ }
-  return { left: 0, top: 0, width: Math.max(200, w - right), height: Math.max(200, h - bottom) };
+  } catch (e) { /* не критично: впишем в полный кадр */ }
+  return insets;
 }
 
 function fitCameraToObject(object3d, opts = {}) {
   try {
     const box = new THREE.Box3().setFromObject(object3d);
     if (box.isEmpty()) return false;
-    const size = new THREE.Vector3(); box.getSize(size);
-    const center = new THREE.Vector3(); box.getCenter(center);
-    const radius = Math.max(size.x, size.y, size.z) * 0.5 || 1;
-
-    const pad = opts.padding || 1.15;              // 15 % запаса по краям
-    const vFov = THREE.MathUtils.degToRad(camera.fov);
-    const aspect = Math.max(0.2, window.innerWidth / Math.max(1, window.innerHeight));
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
-    // берём более тесный из двух углов — иначе по ширине обрежет
-    const distV = radius / Math.tan(vFov / 2);
-    const distH = radius / Math.tan(hFov / 2);
-    const dist = Math.max(distV, distH) * pad;
-
-    const dir = (opts.direction || new THREE.Vector3(0.62, 0.52, 0.78)).clone().normalize();
-    controls.target.copy(center);
-    camera.position.copy(center).addScaledVector(dir, dist);
-    camera.near = Math.max(0.05, radius / 200);
-    camera.far = Math.max(2000, dist * 20);
-    camera.updateProjectionMatrix();
-
-    // Сдвиг в свободную область кадра. Панель справа и док снизу — часть
-    // интерфейса, но камера про них не знает, поэтому деталь уезжала под них
-    // (видно на 15-compare-panel: правый край за панелью, низ за доком).
-    try {
-      const free = opts.freeRect || computeFreeRect();
-      const cx = free.left + free.width / 2;
-      const cy = free.top + free.height / 2;
-      const dxPx = cx - window.innerWidth / 2;
-      const dyPx = cy - window.innerHeight / 2;
-      if (Math.abs(dxPx) > 1 || Math.abs(dyPx) > 1) {
-        // сколько мировых единиц приходится на пиксель на плоскости цели
-        const worldPerPxV = (2 * dist * Math.tan(vFov / 2)) / Math.max(1, window.innerHeight);
-        const worldPerPxH = (2 * dist * Math.tan(hFov / 2)) / Math.max(1, window.innerWidth);
-        const right = new THREE.Vector3(); const up = new THREE.Vector3();
-        camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
-        right.normalize(); up.normalize();
-        const shift = right.multiplyScalar(dxPx * worldPerPxH)
-          .add(up.multiplyScalar(-dyPx * worldPerPxV));
-        camera.position.add(shift);
-        controls.target.add(shift);
-      }
-    } catch (e) { console.warn('fitCameraToObject: сдвиг', e); }
-
+    const w = window.innerWidth, h = window.innerHeight;
+    const free = freeRect(w, h, occupiedInsets());
+    const res = fitToFreeRect({
+      box, camera, width: w, height: h, free,
+      direction: opts.direction,
+      padding: opts.padding || 1.06,
+    });
+    controls.target.copy(res.target);
     controls.update();
     invalidate();
-    return true;
+    return res.fits;
   } catch (e) {
     console.warn('fitCameraToObject', e);
     return false;
