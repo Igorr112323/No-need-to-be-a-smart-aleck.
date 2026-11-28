@@ -13,7 +13,7 @@ tests/e2e/test_e2e.py::test_03_btnUndo[chromium] [screenshot] docs/qa/03-btnUndo
 PASSED
 tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl[chromium] [screenshot] docs/qa/04-btnExport.png 98981 bytes
 PASSED
-tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 113708 bytes
+tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 113712 bytes
 [screenshot] docs/qa/05-popover-close.png 94494 bytes
 PASSED
 tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active[chromium] [screenshot] docs/qa/06-dock-fix.png 99402 bytes
@@ -41,21 +41,21 @@ PASSED
 tests/e2e/test_e2e.py::test_13_metrics_toggle[chromium] [screenshot] docs/qa/13-metrics-toggle.png 91929 bytes
 [screenshot] docs/qa/13-metrics-toggle2.png 94075 bytes
 PASSED
-tests/e2e/test_e2e.py::test_14_my_panels[chromium] [21:56:25] start, ошибок при загрузке: 0
+tests/e2e/test_e2e.py::test_14_my_panels[chromium] [22:02:48] start, ошибок при загрузке: 0
 [screenshot] docs/qa/14-parts-panel.png 117206 bytes
-[21:56:26] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 117206 байт
-[21:56:27] btnParts повторно -> открыто []
-[screenshot] docs/qa/15-compare-panel.png 84756 bytes
-[21:56:27] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 84756 байт
-[21:56:28] btnCompare повторно -> открыто []
-[screenshot] docs/qa/16-only-one-panel.png 84756 bytes
-[21:56:29] две кнопки подряд -> открыто ['popCompare']
-[21:56:29] активный режим: ['after']
-[screenshot] docs/qa/17-compare-before.png 67718 bytes
-[21:56:31] режим «До»: снимок 67718 байт
-[screenshot] docs/qa/18-compare-after.png 84132 bytes
-[21:56:32] режим «После»: снимок 84132 байт
-[21:56:32] тест пройден
+[22:02:49] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 117206 байт
+[22:02:49] btnParts повторно -> открыто []
+[screenshot] docs/qa/15-compare-panel.png 97497 bytes
+[22:02:50] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 97497 байт
+[22:02:51] btnCompare повторно -> открыто []
+[screenshot] docs/qa/16-only-one-panel.png 97497 bytes
+[22:02:52] две кнопки подряд -> открыто ['popCompare']
+[22:02:52] активный режим: ['after']
+[screenshot] docs/qa/17-compare-before.png 71525 bytes
+[22:02:54] режим «До»: снимок 71525 байт
+[screenshot] docs/qa/18-compare-after.png 97251 bytes
+[22:02:55] режим «После»: снимок 97251 байт
+[22:02:55] тест пройден
 PASSED
 
-============================= 14 passed in 47.75s ==============================
+============================= 14 passed in 45.51s ==============================
