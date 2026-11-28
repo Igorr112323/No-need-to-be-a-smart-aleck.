@@ -33,7 +33,31 @@ def get_version() -> str:
             return out.lstrip("v")
     except: pass
     return "1.0.0"
+
+
+def get_build_number() -> str:
+    """Номер сборки — короткий SHA. В окне показываем как «1.0.0 (167d1f7)». """
+    for cand in [pathlib.Path(__file__).parent / "BUILD_NUMBER",
+                 pathlib.Path("BUILD_NUMBER")]:
+        try:
+            if cand.exists():
+                v = cand.read_text(encoding="utf-8").strip()
+                if v:
+                    return v
+        except Exception:
+            pass
+    return ""
+
+
 APP_VERSION = get_version()
+BUILD_NUMBER = get_build_number()
+
+
+def version_display() -> str:
+    """Чистая версия для человека: '1.0.0' или '1.0.0 (167d1f7)'."""
+    if BUILD_NUMBER:
+        return f"{APP_VERSION} ({BUILD_NUMBER})"
+    return APP_VERSION
 
 def get_app_data_dir() -> pathlib.Path:
     if os.name == 'nt':
@@ -128,7 +152,7 @@ if "--selftest" in sys.argv:
             ctypes.windll.kernel32.AllocConsole()
     except:
         pass
-    print(f"OpenLight {APP_VERSION}")
+    print(f"OpenLight {version_display()}")
     sys.stdout.flush()
     if DIAG_MODE:
         diag_log("--selftest done, exit 0")

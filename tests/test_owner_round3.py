@@ -60,14 +60,28 @@ def test_window_metrics_wired_to_css():
 
 # ——— 5. Оптимизация объяснима и реально доходит до конца ———
 def test_optimization_budget_fits_in_timeout():
-    """Главная причина «ничего не происходило»: разрешение не влезало в таймаут."""
-    m = re.search(r"resolution:\s*(\d+),", APP)
+    """Главная причина «ничего не происходило»: разрешение не влезало в таймаут.
+
+    С тех пор разрешение перестало быть константой — оно выбирается по размеру
+    детали (A2). Проверяем обе вещи: что ни один вариант не выходит за таймаут
+    и что константа 64³ больше не вернулась.
+    """
     t = re.search(r"timeout:\s*(\d+),", APP)
-    assert m and t, "не найдены resolution/timeout"
-    res, timeout = int(m.group(1)), int(t.group(1))
-    # Замерено на реальном ядре: 16³=4.6c, 24³=20.5c, 32³=47.8c, 64³ — далеко за минуту
-    assert res <= 32, f"разрешение {res}³ не успевает за таймаут (замер: 32³ уже 47.8 c)"
-    assert timeout >= 60, f"таймаут {timeout} c слишком мал для {res}³"
+    assert t, "не найден timeout"
+    timeout = int(t.group(1))
+
+    # все возможные разрешения из pickResolution
+    body = APP[APP.index("function pickResolution"):]
+    body = body[:body.index("\n}\n") + 3]
+    res_values = [int(x) for x in re.findall(r"return\s+(\d+);", body)]
+    assert res_values, "pickResolution не возвращает разрешений"
+    for res in res_values:
+        # Замерено на реальном ядре: 16³=4.6c, 24³=20.5c, 32³=47.8c, 64³ — за минуту
+        assert res <= 32, f"разрешение {res}³ не успевает за таймаут"
+    assert max(res_values) * 2 <= timeout, (
+        f"таймаут {timeout} c мал для худшего разрешения {max(res_values)}³"
+    )
+    assert "resolution: 64" not in APP, "вернулась константа 64³"
 
 
 def test_stress_legend_shows_real_values():

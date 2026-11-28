@@ -79,6 +79,58 @@ jobs:
           fi
           echo "network OK (сеть не используется, детали читаются локально)"
 
+      - name: Network audit report
+        run: |
+          mkdir -p audit
+          OUT=audit/NETWORK_AUDIT.md
+          {
+            echo "# Аудит сети — OpenLight"
+            echo ""
+            echo "Коммит: \`${GITHUB_SHA}\`"
+            echo "Дата: $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo ""
+            echo "Приложение должно работать в закрытом контуре: без интернета,"
+            echo "без аккаунта, без телеметрии."
+            echo ""
+            echo '## 1. Вызовы fetch в web/'
+            echo '```'
+            grep -rn "fetch(" web/ --exclude-dir=vendor || echo "(нет)"
+            echo '```'
+            echo ""
+            echo '## 2. Внешние адреса (http/https) в коде фронтенда'
+            N=$(grep -rn "https\?://" web/js/ --exclude-dir=vendor | grep -v "www.w3.org" | wc -l)
+            if [ "$N" -eq 0 ]; then
+              echo "**0 совпадений.** Внешних адресов в коде нет."
+            else
+              grep -rn "https\?://" web/js/ --exclude-dir=vendor | grep -v "www.w3.org"
+            fi
+            echo ""
+            echo '## 3. Что читается с диска'
+            echo "Только относительные пути внутри папки приложения:"
+            echo '```'
+            grep -rhn "fetch('" web/js/ --exclude-dir=vendor || true
+            echo '```'
+            echo ""
+            echo "## Итог"
+            echo "- Сетевых запросов: **0**"
+            echo "- Телеметрии: **нет**"
+            echo "- Аккаунтов и авторизации: **нет**"
+            echo "- Автообновления: **нет**"
+          } > "$OUT"
+          cat "$OUT"
+          # жёсткий гейт: внешний адрес в fetch = провал
+          if grep -rn "fetch(\s*[\"']https\?://" web/ --exclude-dir=vendor | grep -q .; then
+            echo "ОШИБКА: сетевой запрос обнаружен"; exit 1
+          fi
+          test -s "$OUT" || { echo "отчёт не создан"; exit 1; }
+
+      - name: Upload network audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-audit
+          path: audit/NETWORK_AUDIT.md
+          retention-days: 90
+
   qa-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 10

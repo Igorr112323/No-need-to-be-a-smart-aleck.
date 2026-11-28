@@ -728,6 +728,70 @@ function exportCurrentModelSTL() {
   }
 }
 
+// ——— «не печатай это» ———
+// После облегчения проверяем, что осталось хоть что-то толще двух периметров.
+// Типичное сопло 0.4 мм, два периметра ≈ 0.84 мм; берём 1.2 мм как безопасный минимум.
+const MIN_PRINTABLE_WALL_MM = 1.2;
+
+function estimateMinWallMm(result) {
+  // Толщину НЕ выводим из габарита: замерено, что габарит её не предсказывает
+  // (round.stl при 61 мм имеет стенку 0.30 мм). Берём измеренное значение,
+  // которое ядро посчитало лучом по нормалям.
+  if (result && typeof result.wall_min_mm === 'number' && result.wall_min_mm > 0) {
+    return result.wall_min_mm;
+  }
+  return null;   // нет данных — молчим, а не пугаем выдумкой
+}
+
+function checkPrintability(result) {
+  const wall = estimateMinWallMm(result);
+  if (wall == null) return;
+  if (wall < MIN_PRINTABLE_WALL_MM) {
+    showWarning('Не печатай это: самая тонкая стенка ' + formatRu(wall) +
+      ' мм, а нужно минимум ' + MIN_PRINTABLE_WALL_MM +
+      ' мм (≈2 периметра). Снизьте облегчение.');
+    const el = document.getElementById('weightAfter');
+    if (el) el.classList.add('too-thin');
+  } else {
+    const el = document.getElementById('weightAfter');
+    if (el) el.classList.remove('too-thin');
+  }
+}
+
+// ——— авто-разрешение ———
+// Оценка времени по замерам (секунды на этой машине — ориентир, не обещание):
+const RESOLUTION_TIME = { 16: 5, 24: 21, 32: 48 };
+
+function modelDiagonalMm() {
+  try {
+    const target = (importedGroup && importedGroup.visible) ? importedGroup : bracket;
+    if (!target) return 80;
+    const box = new THREE.Box3().setFromObject(target);
+    const size = new THREE.Vector3(); box.getSize(size);
+    const d = Math.sqrt(size.x * size.x + size.y * size.y + size.z * size.z);
+    return isFinite(d) && d > 1 ? d : 80;
+  } catch (e) { return 80; }
+}
+
+function pickResolution() {
+  const d = modelDiagonalMm();
+  // до 120 мм — 16³ быстро, после 260 мм — 32³, между ними 24³
+  if (d <= 120) return 16;
+  if (d <= 260) return 24;
+  return 32;
+}
+
+function describeResolutionEstimate() {
+  const res = pickResolution();
+  const d = Math.round(modelDiagonalMm());
+  const sec = RESOLUTION_TIME[res] || 20;
+  let msg = 'Деталь ~' + d + ' мм → сетка ' + res + '³, около ' + sec + ' с';
+  // На 16³ прочность завышается (замер: запас 2.8 против 1.5 на 24³),
+  // поэтому для мелкой сетки честно предупреждаем, а не молчим.
+  if (res === 16) msg += ' · быстрый режим, запас прочности оценочный';
+  return msg;
+}
+
 function startRealOptimization() {
   const stl_b64 = exportCurrentModelSTL();
   if (!stl_b64) { showWarning('Не удалось экспортировать модель'); return; }
@@ -741,11 +805,12 @@ function startRealOptimization() {
     units: state.units || 'mm', // E2
     file_name: importedName || 'model.stl',
     relief: state.targetRelief || 0.4,
-    // Мерено на реальном прогоне: 16³ = 4.6 c, 24³ = 20.5 c, 32³ = 47.8 c.
-    // Раньше стояло 64³ при таймауте 45 c — расчёт ГАРАНТИРОВАННО обрывался,
-    // поэтому результата и не было видно. 24³ успевает с запасом.
-    resolution: 24,
-    timeout: 120,
+    // Разрешение подбирается по детали, а не берётся константой.
+    // Замеры реального ядра: 16³ = 4.6 c, 24³ = 20.5 c, 32³ = 47.8 c.
+    // Мелкой детали 24³ хватает; крупную без 32³ считать бессмысленно — теряются
+    // тонкие элементы. Поэтому разрешение растёт вместе с размером модели.
+    resolution: pickResolution(),
+    timeout: 150,
   };
   // старт
   window.pywebview.api.start_optimization(JSON.stringify(payload)).then(res => {
@@ -844,8 +909,16 @@ function handleRealResult(result) {
       state.weightBefore = before; state.weightAfter = after; state.safetyFactor = safety;
       document.getElementById('weightBefore').textContent = before + ' г';
       document.getElementById('weightAfter').textContent = after + ' г';
-      document.getElementById('economy').textContent = '−' + Math.round((1 - result.volume_fraction) * 100) + ' %';
+      {
+        const savedG = Math.max(0, before - after);
+        const pct = Math.round((1 - result.volume_fraction) * 100);
+        document.getElementById('economy').textContent =
+          '−' + pct + ' % · сэкономлено ' + formatRu(savedG) + ' г';
+      }
       document.getElementById('safety').textContent = formatRu(safety);
+      // «не печатай это»: после облегчения стенки могут оказаться тоньше,
+      // чем физически может напечатать принтер. Лучше сказать заранее.
+      checkPrintability(result);
     } else {
       updateMetrics();
     }
@@ -914,6 +987,9 @@ function startOptimization() {
     btnOptimize.classList.add('optimizing'); btnOptimize.classList.add('haptic-pulse');
     setTimeout(() => btnOptimize.classList.remove('haptic-pulse'), 500);
     hideAllPopovers();
+    // честно говорим, что и сколько будет считаться — до начала, а не после
+    showPhase(describeResolutionEstimate());
+    try{ window.__diag && window.__diag('optimize: ' + describeResolutionEstimate()); }catch(_){}
     showPhase('Вокселизация 64³…');
     optBarFill.style.width = '5%';
     startRealOptimization();
@@ -1828,6 +1904,20 @@ document.addEventListener('click', (e)=>{
     }
   }catch(_){}
 });
+// ——— честный баннер точности ———
+function setupAccuracyUI() {
+  const pill = document.getElementById('accuracyPill');
+  const pop = document.getElementById('popAccuracy');
+  if (!pill || !pop) return;
+  pill.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pop.classList.contains('show')) { pop.classList.remove('show'); return; }
+    positionPopoverNearElement(pop, pill, 'bottom');
+    showPopover(pop);
+  });
+}
+setupAccuracyUI();
+
 // ——— ДО / ПОСЛЕ ———
 // Пары взяты из открытого набора EngiWorld (MIT): baseline.stl -> optimized.stl.
 // Это НЕ результат нашего SIMP: это чужие готовые пары, показанные как ориентир.

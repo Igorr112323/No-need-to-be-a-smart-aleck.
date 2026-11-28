@@ -1029,6 +1029,8 @@ def optimize_topology(
     # экспорт оптимизированного STL в base64
     with tempfile.NamedTemporaryFile(suffix=".stl", delete=False) as tmp2:
         tmp2_path = tmp2.name
+    # толщину меряем ДО удаления файла и прямо по геометрии в памяти
+    wall_min, wall_median = measure_wall_thickness(exp_mesh)
     try:
         exp_mesh.export(tmp2_path)
         with open(tmp2_path, 'rb') as f:
@@ -1038,6 +1040,8 @@ def optimize_topology(
         pathlib.Path(tmp2_path).unlink(missing_ok=True)
 
     progress("Готово", 100, f"итераций {it+1}")
+
+
     return {
         "optimized_stl_b64": stl_b64,
         "stress": stress_per_orig_vert.tolist(),
@@ -1062,7 +1066,40 @@ def optimize_topology(
         "dims": [int(nx), int(ny), int(nz)],
         "was_watertight": bool(was_watertight) if 'was_watertight' in locals() else True,
         "is_watertight": bool(mesh.is_watertight) if 'mesh' in locals() else True,
+        # Реальная минимальная толщина стенки — для проверки «это вообще напечатается?».
+        # Меряем лучом по нормали внутрь, а не выводим из габарита: замерено на деталях,
+        # что габарит НЕ предсказывает толщину (round.stl 61 мм при 0.30 мм стенке).
+        "wall_min_mm": wall_min,
+        "wall_median_mm": wall_median,
     }
+
+def measure_wall_thickness(mesh, samples=300):
+    """Минимальная и медианная толщина стенки по нормалям.
+
+    Из каждой точки поверхности пускаем луч внутрь по нормали. Расстояние до
+    выхода — это локальная толщина в этой точке. Габарит и объём толщину НЕ
+    предсказывают: round.stl при габарите 61 мм имеет стенку 0.30 мм.
+
+    Возвращает (min_mm, median_mm) или (None, None), если померять не удалось.
+    """
+    try:
+        import numpy as np
+        pts, idx = trimesh.sample.sample_surface(mesh, samples * 2)
+        vals = []
+        for i in range(min(samples, len(pts))):
+            p = pts[i]
+            n = mesh.face_normals[idx[i]]
+            origin = p - n * 0.05       # чуть внутрь, чтобы не поймать свою же грань
+            locs, _, _ = mesh.ray.intersects_location([origin], [-n], multiple_hits=False)
+            if len(locs):
+                vals.append(float(np.linalg.norm(locs[0] - p)))
+        if not vals:
+            return None, None
+        arr = np.array(vals)
+        return float(arr.min()), float(np.median(arr))
+    except Exception:
+        return None, None
+
 
 def create_bracket_primitive():
     """Запасной примитив если STL не загрузился — простой бокс"""
