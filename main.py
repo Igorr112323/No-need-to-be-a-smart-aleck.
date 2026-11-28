@@ -541,55 +541,47 @@ class Api:
             return {'error': str(e)}
 
     def maximize_window(self):
+        """
+        Развернуть/восстановить — по РЕАЛЬНОМУ состоянию окна, а не по своей переменной.
+        Раньше здесь хранился атрибут w._is_maximized, о котором pywebview не знает: если окно
+        развернули двойным кликом или Win+↑, флаг оставался False и кнопка «залипала».
+        Теперь на Windows состояние читается через IsZoomed(hwnd).
+        """
         diag_log("ui: maximize clicked")
+        hwnd = None
+        if os.name == 'nt':
+            try:
+                import ctypes
+                hwnd = ctypes.windll.user32.FindWindowW(None, "OpenLight")
+            except Exception as ce:
+                diag_log(f"ui: maximize hwnd fail {ce}")
+
+        # 1) на Windows — самый надёжный путь: спросить у самой системы
+        if hwnd:
+            try:
+                import ctypes
+                is_max = bool(ctypes.windll.user32.IsZoomed(hwnd))
+                cmd = 9 if is_max else 3          # SW_RESTORE / SW_MAXIMIZE
+                ctypes.windll.user32.ShowWindow(hwnd, cmd)
+                diag_log(f"ui: {'restore' if is_max else 'maximize'} ctypes hwnd={hwnd}")
+                return {'ok': True, 'maximized': not is_max}
+            except Exception as ce:
+                diag_log(f"ui: maximize ctypes fail {ce}")
+
+        # 2) кроссплатформенный путь через pywebview
         try:
             import webview
             if webview.windows:
                 w = webview.windows[0]
-                try:
-                    if getattr(w, '_is_maximized', False):
-                        try:
-                            w.restore()
-                        except Exception:
-                            # ctypes restore
-                            if os.name == 'nt':
-                                import ctypes
-                                hwnd = ctypes.windll.user32.FindWindowW(None, "OpenLight")
-                                if hwnd:
-                                    ctypes.windll.user32.ShowWindow(hwnd, 9)
-                        w._is_maximized = False
-                        diag_log("ui: restore")
-                    else:
-                        try:
-                            w.maximize()
-                        except Exception:
-                            if os.name == 'nt':
-                                import ctypes
-                                hwnd = ctypes.windll.user32.FindWindowW(None, "OpenLight")
-                                if hwnd:
-                                    ctypes.windll.user32.ShowWindow(hwnd, 3)
-                        w._is_maximized = True
-                        diag_log("ui: maximize")
-                except Exception as e:
-                    diag_log(f"ui: maximize inner fail {e}")
-                    w.maximize()
+                if getattr(w, '_ol_maximized', False):
+                    w.restore(); w._ol_maximized = False
+                    diag_log("ui: restore via pywebview")
+                else:
+                    w.maximize(); w._ol_maximized = True
+                    diag_log("ui: maximize via pywebview")
             return {'ok': True}
         except Exception as e:
             diag_log(f"ui: maximize error {e}")
-            # fallback ctypes toggle
-            try:
-                if os.name == 'nt':
-                    import ctypes
-                    hwnd = ctypes.windll.user32.FindWindowW(None, "OpenLight")
-                    if hwnd:
-                        # check zoomed
-                        is_max = ctypes.windll.user32.IsZoomed(hwnd)
-                        cmd = 9 if is_max else 3  # SW_RESTORE / SW_MAXIMIZE
-                        ctypes.windll.user32.ShowWindow(hwnd, cmd)
-                        diag_log(f"ui: maximize ctypes hwnd={hwnd} is_max={is_max} cmd={cmd}")
-                        return {'ok': True}
-            except Exception as ce:
-                diag_log(f"ui: maximize ctypes fail {ce}")
             return {'error': str(e)}
 
     def close_window(self):
@@ -619,11 +611,25 @@ def main():
         webbrowser.open(url)
         return
     url = get_web_path()
+    # в --diag передаём ?diag=1 в страницу: от этого зависит диагностический баннер
+    # и подробный лог консоли (в обычном режиме console.* в файл не пишется)
+    if DIAG_MODE and '?' not in url:
+        url += '?diag=1'
     diag_log(f"web url={url}")
     api = Api()
     # Фаза A: системную плашку скрываем — frameless окно (дизайн web/* не менялся)
     # На Windows frameless убирает чёрную системную плашку, оставляя только dot-grid пилюли
     diag_log("create_window frameless=True easy_drag=True")
+    # ФИКС КНОПОК: перетаскивание начинается ТОЛЬКО от элемента с этим классом,
+    # а не от любого места окна. Иначе mousedown по кнопкам светофора запускал drag,
+    # и кнопки «не нажимались».
+    try:
+        webview.settings['DRAG_REGION_SELECTOR'] = '.pywebview-drag-region'
+        webview.settings['DRAG_REGION_DIRECT_TARGET_ONLY'] = True
+        diag_log("webview settings: drag только по .pywebview-drag-region")
+    except Exception as e:
+        diag_log(f"webview settings error {e}")
+
     window = webview.create_window(
         "OpenLight",
         url=url,

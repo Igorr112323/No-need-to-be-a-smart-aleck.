@@ -8,7 +8,7 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "./vendor/three.module.js",
+      "three": "./vendor/three.module.min.js",
       "three/addons/": "./vendor/"
     }
   }
@@ -75,11 +75,15 @@
       _record('first-error: unhandledrejection '+m);
       console.error('unhandledrejection',e.reason);
     });
-    // перехват console.* → ui.log
-    ['log','warn','error','info'].forEach(function(k){
+    // перехват console.* → ui.log — ТОЛЬКО ПО ОШИБКАМ И ТОЛЬКО В --diag.
+    // Раньше на каждое console.log шёл синхронный вызов Python-моста с записью файла
+    // (в app.js 12 таких вызовов) — это микро-подвисания на ровном месте.
+    var _DIAG_ON = (location.search.indexOf('diag') >= 0) || (navigator.userAgent || '').indexOf('OpenLight-diag') >= 0;
+    ['warn','error'].forEach(function(k){
       var orig=console[k];
-      console[k]=function(){ try{ var args=[].slice.call(arguments); _record(k+': '+args.map(String).join(' ').slice(0,600)); }catch(e){} return orig.apply(console, arguments); };
+      console[k]=function(){ if(_DIAG_ON){ try{ var args=[].slice.call(arguments); _record(k+': '+args.map(String).join(' ').slice(0,600)); }catch(e){} } return orig.apply(console, arguments); };
     });
+    // log/info не трогаем вообще — они не диагностические
     _record('splash shown');
     document.addEventListener('DOMContentLoaded', function(){ _record('web-loaded DOMContentLoaded'); });
     window.addEventListener('load', function(){ _record('js-ready window.load'); });

@@ -17,9 +17,23 @@ jobs:
       - name: Checkout via git (workaround for repo name ending with dot)
         shell: bash
         run: |
-          git clone --depth 1 "https://github.com/${{ github.repository }}" repo
-          ls -la repo || ls -la
-          echo "cloned ${{ github.repository }} to repo/"
+          # B-01: раньше здесь был `git clone --depth 1` БЕЗ ref — сборка всегда брала
+          # default branch (main), даже когда workflow запущен с другой ветки.
+          # Поэтому exe не содержал кода, из которого собирался (фикс A-01 терялся).
+          # Теперь берём ровно тот коммит, который собираем.
+          git clone "https://github.com/${{ github.repository }}" repo
+          cd repo
+          git checkout --detach "${{ github.sha }}"
+          echo "=== BUILD PROVENANCE ==="
+          git rev-parse HEAD | tee ../build_sha.txt
+          git log -1 --format='%H %ci %s'
+          echo "repo url: ${{ github.repository }}"
+          echo "ref:      ${{ github.ref }}"
+          echo "branch:   ${{ github.ref_name }}"
+          echo "sha:      ${{ github.sha }}"
+          echo "=== /BUILD PROVENANCE ==="
+          # если клон не дал нужный SHA — падаем сразу, а не собираем «что-то»
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}" || { echo "FATAL: HEAD != github.sha"; exit 1; }
 
       - uses: actions/setup-python@v5
         with:
@@ -160,7 +174,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: OpenLight.exe
-          path: repo/dist/OpenLight.exe
+          path: |
+            repo/dist/OpenLight.exe
+            build_sha.txt
           retention-days: 14
 
   # Upload to Release from ubuntu (windows runner upload EOF — split job fixes it)

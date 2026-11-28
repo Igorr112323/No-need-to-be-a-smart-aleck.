@@ -54,16 +54,23 @@ setTimeout(()=>{ clearInterval(_loaderFake); hideLoader(); }, 4000);
 const winClose = document.getElementById('winClose');
 const winMin = document.getElementById('winMin');
 const winMax = document.getElementById('winMax');
+// Вызов действия окна. ВАЖНО: диагностика пишется ПОСЛЕ действия, а не до —
+// раньше клик по кнопке сначала шёл в Python-мост (запись файла), и только потом закрывал окно.
 function callApi(name){
-  try{ window.__diag && window.__diag('ui: '+name+' clicked'); }catch(e){}
-  if(window.pywebview && window.pywebview.api && window.pywebview.api[name]){
-    window.pywebview.api[name]().then(function(r){ window.__diag && window.__diag('ui: '+name+' OK '+JSON.stringify(r||{}).slice(0,200)); }).catch(function(e){ window.__diag('ui: '+name+' ERR '+e); });
-  } else {
-    window.__diag && window.__diag('ui: '+name+' no pywebview fallback');
-    if(name==='close_window') window.close();
+  if(!(window.pywebview && window.pywebview.api && window.pywebview.api[name])){
+    try{ window.__diag && window.__diag('ui: '+name+' no pywebview fallback'); }catch(e){}
+    if(name==='close_window') { try{ window.close(); }catch(e){} }
     else if(name==='minimize_window') showToast('Свернуть — только в exe');
     else if(name==='maximize_window') showToast('Развернуть — только в exe');
+    return;
   }
+  const log = (m) => { try{ window.__diag && window.__diag(m); }catch(e){} };
+  let p;
+  try { p = window.pywebview.api[name](); }
+  catch(e){ log('ui: '+name+' throw '+e); return; }          // действие уже попытались выполнить
+  // лог — отдельной задачей, чтобы не задерживать само действие
+  Promise.resolve(p).then(function(r){ setTimeout(()=>log('ui: '+name+' OK '+JSON.stringify(r||{}).slice(0,200)), 0); })
+                    .catch(function(e){ setTimeout(()=>log('ui: '+name+' ERR '+e), 0); });
 }
 if(winClose) winClose.addEventListener('click', ()=> callApi('close_window'));
 if(winMin) winMin.addEventListener('click', ()=> callApi('minimize_window'));
@@ -225,7 +232,7 @@ const scene = new THREE.Scene();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft даёт 9 выборок + игнорирует shadow.radius
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -252,7 +259,7 @@ scene.add(ambient);
 const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
 keyLight.position.set(80, 120, 60);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.mapSize.set(1024, 1024); // 4.19 Мпикс/кадр -> 1.05 Мпикс/кадр; сглаживание то же (PCF)
 keyLight.shadow.bias = -0.0006;
 keyLight.shadow.radius = 4;
 keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 400;
@@ -342,6 +349,7 @@ function getLightGroup(relief) {
   const g = new THREE.Group(); g.add(mV, mH); g.visible = false; scene.add(g);
   lightCache[relief] = { group: g, geoV, geoH, meshes: [mV, mH] };
   if (state.stressField) applyStressToGroup(g, state.stressField);
+  invalidate();
   return lightCache[relief];
 }
 
@@ -411,7 +419,7 @@ function createSupportMarker(id, position, normal) {
   const up = new THREE.Vector3(0, 1, 0); const n = normal.clone().normalize();
   const q = new THREE.Quaternion().setFromUnitVectors(up, n); g.quaternion.copy(q);
   g.position.copy(position.clone().add(n.clone().multiplyScalar(0.6)));
-  g.userData.rings = [ring1, ring2]; g.userData.pulseStart = performance.now(); g.userData.pulse = true;
+  g.userData.rings = [ring1, ring2]; g.userData.pulseStart = performance.now(); g.userData.pulse = true; invalidate();
   const pickGeo = new THREE.SphereGeometry(5, 12, 8); const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   const pick = new THREE.Mesh(pickGeo, pickMat); g.add(pick);
   return g;
@@ -947,7 +955,7 @@ function applyStressToMesh(mesh, field) {
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
 }
-function applyStressToGroup(group, field) { group.children.forEach(m => { if (m.isMesh) applyStressToMesh(m, field); }); }
+function applyStressToGroup(group, field) { group.children.forEach(m => { if (m.isMesh) applyStressToMesh(m, field); }); invalidate(); }
 function enableStressMaterial(group, enable) {
   group.children.forEach(m => {
     if (m.isMesh) {
@@ -969,6 +977,7 @@ function switchLight(relief) {
   target.group.visible = true;
   currentLightGroup = target.group;
   if (viewMode === 'stress' && state.stressField) enableStressMaterial(target.group, true);
+  invalidate();
 }
 function showOriginal() {
   // показать либо встроенный кронштейн, либо импорт
@@ -985,8 +994,8 @@ function showOriginal() {
     currentLightGroup = null;
     if (viewMode === 'stress' && state.stressField) enableStressMaterial(bracket, true); else enableStressMaterial(bracket, false);
   }
+  invalidate();
 }
-let viewMode = 'original';
 function setView(mode) {
   viewMode = mode; state.viewMode = mode;
   legendEl.classList.remove('show'); splitDivider.classList.remove('show');
@@ -1030,6 +1039,7 @@ function setView(mode) {
   }
   dockBtns.forEach(b => { if (b.dataset.tool === 'view') { if (mode === 'original') b.classList.remove('active'); else b.classList.add('active'); } });
   scheduleAutosave();
+  invalidate(); // смена вида = смена картинки
 }
 function cycleView() {
   const order = ['original', 'stress', 'light', 'split'];
@@ -1039,7 +1049,6 @@ function cycleView() {
   const labels = { original: 'Вид: Исходная', stress: 'Вид: Карта напряжений', light: 'Вид: Облегчённая', split: 'Вид: До/После' };
   showToast(labels[next] || next);
 }
-let splitRatio = 0.5;
 function updateSplitDividerPos() { splitDivider.style.left = (splitRatio * 100) + '%'; }
 let splitDragging = false;
 splitDivider.addEventListener('pointerdown', (e) => { splitDragging = true; splitDivider.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -1130,6 +1139,7 @@ function replaceWithImportedMesh(mesh, name) {
   // камера — приблизить к модели
   controls.target.set(0, 10, 0); camera.position.set(110, 90, 110); controls.update();
   document.getElementById('centerHint').classList.add('hidden');
+  invalidate(true); // новая геометрия -> тень пересчитать, кадр нарисовать
   showToast('Модель загружена: ' + name);
   scheduleAutosave();
 }
@@ -1566,25 +1576,72 @@ canvas.addEventListener('click', (e) => {
     showToast('Зона ' + currentKeepRadius + ' мм — можно изменить'); scheduleAutosave(); if (state.optimized) showToast('Условия изменились — перезапустите оптимизацию');
   }
 });
-function _removeWithoutHistory(id, group, arr) { const idx = arr.findIndex(x => x.id === id); if (idx >= 0) arr.splice(idx, 1); const mesh = group.children.find(m => m.userData.id === id); if (mesh) group.remove(mesh); }
 document.addEventListener('click', (e) => { if (pendingForce && !e.target.closest('#popoverForce') && !e.target.closest('#scene')) {} });
-function onResize() { const w = window.innerWidth, h = window.innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); if (viewMode === 'split') updateSplitDividerPos(); }
-window.addEventListener('resize', onResize); onResize();
-function animate() {
-  requestAnimationFrame(animate);
-  const now = performance.now();
+// ——— РЕНДЕР ПО ТРЕБОВАНИЮ (было: 60 fps ВСЕГДА, даже свёрнутым и без модели) ———
+// Причина прошлого «греет ПК вхолостую»: каждый кадр заново считалась карта теней 2048x2048,
+// хотя в сцене 3 716 треугольников и ничего не менялось. Теперь кадр рисуется только когда
+// реально есть изменение. Дизайн не меняется: это те же пиксели, просто без пустых кадров.
+let _needsRender = true;      // запрос на следующий кадр
+let _splitW = 0, _splitH = 0; // размеры canvas для split-вида
+let _interacting = false;     // пользователь сейчас крутит/двигает камеру
+let _rafId = 0;               // текущий requestAnimationFrame (0 = цикла нет)
+
+// заморозить карту теней: она статична, пока не двигаются свет/объекты
+function freezeShadows() {
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;   // пересчитать ОДИН раз на следующем кадре
+}
+
+let _framesWanted = 0;        // сколько кадров ещё нужно дорисовать принудительно
+
+// «что-то изменилось»: тень/сцена/размер/вид
+function invalidate(shadowsToo = false) {
+  if (shadowsToo) renderer.shadowMap.needsUpdate = true;
+  _needsRender = true;
+  _framesWanted = Math.max(_framesWanted || 0, 1);
+  if (!_rafId && !document.hidden) _rafId = requestAnimationFrame(_tick);
+}
+
+function onResize() {
+  // Берём размеры САМОГО canvas, а не окна: canvas по CSS отступает 32px сверху (тайтлбар),
+  // из-за чего буфер 900px растягивался на 868px и сцена была сплющена на 3.6%.
+  const cw = canvas.clientWidth || window.innerWidth;
+  const ch = canvas.clientHeight || (window.innerHeight - 32);
+  camera.aspect = cw / ch;
+  camera.updateProjectionMatrix();
+  renderer.setSize(cw, ch, false);
+  _splitW = cw; _splitH = ch;
+  if (viewMode === 'split') updateSplitDividerPos();
+  invalidate(false);
+}
+
+function _tick(now) {
+  _rafId = 0;
+  if (document.hidden) return;              // в фоне НЕ рисуем вообще
+
+  // анимации «пульса» держат цикл, пока не доиграют
+  let animating = false;
   supportsGroup.children.forEach(m => {
     if (m.userData.pulse) {
+      animating = true;
       const t = (now - m.userData.pulseStart) / 620;
       if (t < 1) { const s = 1 + t * 0.65; const o = 1 - t * 0.75; m.userData.rings.forEach((ring, i) => { const k = i === 0 ? s : s * 0.85; ring.scale.set(k, k, 1); ring.material.opacity = o * (i === 0 ? 0.85 : 0.55); }); }
       else { m.userData.pulse = false; m.userData.rings.forEach((ring, i) => { ring.scale.set(1, 1, 1); ring.material.opacity = i === 0 ? 0.55 : 0.35; }); }
     }
   });
-  controls.update();
+
+  // damping вращения: пока камера «доъезжает» — рисуем
+  const camMoved = controls.update();
+
+  const want = _needsRender || animating || camMoved || _interacting || _framesWanted > 0;
+  if (!want) { return; }                   // ← здесь приложение СПИТ, а не жжёт CPU
+
+  if (_framesWanted > 0) _framesWanted--;
+  _needsRender = false;
+
   if (viewMode === 'split' && state.optimized && currentLightGroup) {
-    const w = window.innerWidth, h = window.innerHeight; const leftW = Math.round(w * splitRatio); const rightW = w - leftW;
+    const w = _splitW, h = _splitH; const leftW = Math.round(w * splitRatio); const rightW = w - leftW;
     renderer.setScissorTest(true);
-    // левая — оригинал/импорт
     const leftGroup = importedGroup && importedGroup.visible ? importedGroup : bracket;
     renderer.setViewport(0, 0, leftW, h); renderer.setScissor(0, 0, leftW, h);
     leftGroup.visible = true; currentLightGroup.visible = false; renderer.render(scene, camera);
@@ -1594,8 +1651,22 @@ function animate() {
   } else {
     renderer.render(scene, camera);
   }
+
+  if (animating || camMoved || _interacting) { _rafId = requestAnimationFrame(_tick); }
 }
-animate();
+window.addEventListener('resize', onResize);
+// свернули/ушли в фон — цикл останавливается; вернулись — рисуем один кадр
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (_rafId) { cancelAnimationFrame(_rafId); _rafId = 0; } }
+  else { invalidate(true); onResize(); }
+});
+// непрерывный рендер ТОЛЬКО пока пользователь взаимодействует с камерой
+controls.addEventListener('start', () => { _interacting = true; invalidate(); });
+controls.addEventListener('end',   () => { _interacting = false; invalidate(); });
+
+freezeShadows();
+onResize();
+_tick(performance.now());
 const hint = document.getElementById('centerHint');
 if (hint) {
   // CTA реально работает: клик по пустому полю открывает диалог
@@ -1668,3 +1739,26 @@ document.addEventListener('click', (e)=>{
 try{ window.__diag && window.__diag('listeners-attached'); }catch(e){}
 console.log('%cOpenLight Этап 5 — js_api, импорт STL, проекты, автосейв', 'color:#007AFF;font-weight:600');
 window._state = state; window._scene = scene;
+
+/* ————————————————————————————————————————————————————————————————
+   ФИКС КНОПОК ОКНА.
+   Причина «нажимаю — не срабатывает»: pywebview с easy_drag=True вешает drag на window
+   и при DRAG_REGION_DIRECT_TARGET_ONLY=False (значение по умолчанию) начинает перетаскивание
+   ОТ НАЖАТИЯ НА ЛЮБОЙ элемент, включая сами кнопки светофора. Сдвиг мыши на 2-3 px — окно
+   поехало, click не дошёл. Плюс CSS-свойство -webkit-app-region из Electron в WebView2 не
+   работает, поэтому «no-drag» зона раньше ничем не обеспечивалась.
+
+   Решение без правки дизайна: в фазе ПЕРЕХВАТА (capture) на window гасим mousedown по
+   элементам управления окном, чтобы он не дошёл до drag-обработчика pywebview.
+   ———————————————————————————————————————————————————————————————— */
+const CTRL_SELECTOR = '.win-dot, .traffic, [data-pywebview-nodrag]';
+window.addEventListener('mousedown', function (e) {
+  const t = e.target;
+  if (t && t.closest && t.closest(CTRL_SELECTOR)) { e.stopPropagation(); }
+}, true); // capture=true — срабатывает раньше обработчика pywebview на window
+
+// кнопки не должны получать фокус от drag-жеста и не должны выделять текст
+['winClose','winMin','winMax'].forEach(function(id){
+  const el = document.getElementById(id);
+  if (el) el.setAttribute('draggable','false');
+});
