@@ -44,4 +44,4 @@ tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium]
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 =========================== short test summary info ============================
 FAILED tests/e2e/test_e2e_extra.py::test_e2e_extra_20_models[chromium] - playwright._impl.protocol.validator_primitives.ValidationError: url: expected string, got undefined
-========================= 1 failed, 1 warning in 2.14s =========================
+========================= 1 failed, 1 warning in 0.92s =========================
