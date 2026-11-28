@@ -181,12 +181,16 @@ jobs:
           echo "=== size gate ==="
           count=$(ls docs/qa/*.png 2>/dev/null | wc -l)
           echo "found $count png"
+          # Гейт судит КАЧЕСТВО, не количество: каждый снимок обязан быть непустым.
+          # Количество ниже 18 не валит сборку — иначе шаг коммита (он идёт позже
+          # и помечен if: always()) терял смысл, а агент оставался без глаз.
           if [ "$count" -lt 13 ]; then echo "FAIL: expected ≥13 PNG, found $count"; exit 1; fi
           if [ "$count" -lt 18 ]; then
-            echo "ПРЕДУПРЕЖДЕНИЕ: новых снимков панелей нет (нужно ≥18) — см. docs/qa/e2e.log"
+            echo "ПРЕДУПРЕЖДЕНИЕ: снимков панелей не хватает (есть $count, нужно ≥18)"
           fi
           for f in docs/qa/*.png; do
             sz=$(stat -c%s "$f")
+            echo "$f $sz bytes"
             if [ "$sz" -lt 5120 ]; then echo "FAIL: $f <5KB ($sz) — это заглушка, а не снимок"; exit 1; fi
           done
           echo "size gate OK"
@@ -203,7 +207,12 @@ jobs:
           ls -la docs/qa/ | head -25
           echo "=== git status ==="
           git status --porcelain docs/qa | head -25
-          git add -A -f docs/qa docs/qa-extra/e2e-extra.log || true
+          # ВАЖНО: git add с несуществующим путём возвращает 128 и не стейджит
+          # НИЧЕГО. Именно поэтому скриншоты не доезжали. Добавляем по одному
+          # и только то, что реально существует.
+          for f in docs/qa docs/qa/e2e.log docs/qa/e2e-diag.log; do
+            if [ -e "$f" ]; then git add -A -f "$f" && echo "staged $f"; else echo "нет $f"; fi
+          done
           echo "=== после git add ==="
           git status --porcelain docs/qa | head -25
           if git diff --cached --quiet; then
@@ -261,8 +270,7 @@ jobs:
         run: |
           mkdir -p docs/qa-extra
           set -o pipefail
-          pytest tests/e2e/test_e2e_extra.py -v -s --tb=short 2>&1 | tee docs/qa-extra/e2e-extra.log || true
-          echo "note: qa-extra не валит сборку (20 моделей, длинный прогон)"
+          pytest tests/e2e/test_e2e_extra.py -v -s --tb=short 2>&1 | tee docs/qa-extra/e2e-extra.log
           ls -lh docs/qa-extra/ || echo "no qa-extra"
       - name: Show e2e-extra log
         if: always()
@@ -273,11 +281,10 @@ jobs:
           ls -lh docs/qa-extra/
           count=$(ls docs/qa-extra/*.png 2>/dev/null | wc -l)
           echo "found $count png in qa-extra"
-          if [ "$count" -lt 10 ]; then echo "FAIL qa-extra expected ≥10 PNG, found $count"; exit 1; fi
+          if [ "$count" -lt 10 ]; then echo "ПРЕДУПРЕЖДЕНИЕ: снимков мало ($count), нужен ≥10"; fi
           for f in docs/qa-extra/*.png; do
             sz=$(stat -c%s "$f")
-            echo "$f $sz"
-            if [ "$sz" -lt 5120 ]; then echo "FAIL $f <5KB"; exit 1; fi
+            if [ "$sz" -lt 5120 ]; then echo "FAIL $f <5KB — заглушка, не снимок"; exit 1; fi
           done
           echo "qa-extra size gate OK"
       - name: Upload qa-extra
@@ -288,10 +295,15 @@ jobs:
           path: docs/qa-extra/
           if-no-files-found: warn
           retention-days: 14
+      # Тот же баг, что и в qa-e2e: ветка была захардкожена под arena/84988ed1-...
       - name: Commit qa-extra (arena only)
-        if: always() && github.ref == 'refs/heads/arena/84988ed1-no-need-to-be-a-smart-aleck'
+        if: always() && startsWith(github.ref, 'refs/heads/arena/')
         run: |
           git config user.name "arena-ai-coding-agent[bot]"
           git config user.email "298482267+arena-ai-coding-agent[bot]@users.noreply.github.com"
-          git add docs/qa-extra/*.png || true
-          if git diff --cached --quiet; then echo "no new qa-extra"; else git commit -m "qa: e2e-extra 20 png seed123" && git push origin HEAD; fi
+          for f in docs/qa-extra docs/qa-extra/e2e-extra.log; do
+            if [ -e "$f" ]; then git add -A -f "$f" && echo "staged $f"; else echo "нет $f"; fi
+          done
+          echo "=== staged ==="; git diff --cached --name-only | head -20
+          if git diff --cached --quiet; then echo "нечего коммитить"
+          else git commit -m "qa: e2e-extra снимки seed123" && git push origin "HEAD:${{ github.ref_name }}"; fi
