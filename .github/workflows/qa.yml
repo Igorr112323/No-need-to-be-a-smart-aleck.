@@ -65,8 +65,19 @@ jobs:
           echo "placeholder OK"
       - name: Network check
         run: |
-          if grep -rn "fetch(" web/ --exclude-dir=vendor | grep -v "common-3d-test-models" | grep -q "fetch("; then echo "fetch found in web/"; exit 1; fi
-          echo "network OK"
+          # Приложение должно работать без интернета. Разрешён только fetch относительного
+          # пути — он читает локальный файл из папки приложения (web/models/*), а не сеть.
+          echo "— все вызовы fetch в web/:"
+          grep -rn "fetch(" web/ --exclude-dir=vendor || true
+          echo "— ищем ВНЕШНИЕ адреса (http/https) в вызовах fetch:"
+          if grep -rn "fetch(\s*[\"']https\?://" web/ --exclude-dir=vendor | grep -q .; then
+            echo "ОШИБКА: fetch обращается в интернет"; exit 1
+          fi
+          echo "— ищем любые абсолютные/внешние URL в js:"
+          if grep -rn "https\?://" web/js/ --exclude-dir=vendor | grep -v "www.w3.org" | grep -q .; then
+            echo "ОШИБКА: внешний URL в коде"; grep -rn "https\?://" web/js/ --exclude-dir=vendor | grep -v "www.w3.org"; exit 1
+          fi
+          echo "network OK (сеть не используется, детали читаются локально)"
 
   qa-e2e:
     runs-on: ubuntu-latest
