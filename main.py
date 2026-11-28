@@ -244,6 +244,45 @@ class Api:
         return {'ok': True}
 
     # —— базовые ——
+    def get_window_metrics(self):
+        """Реальные границы рабочего стола Windows (без таскбара) и состояние окна.
+        Нужно, чтобы нижняя панель считала низ экрана правильно и в максимизации."""
+        out = {'ok': True}
+        try:
+            if os.name == 'nt':
+                import ctypes
+                from ctypes import wintypes
+
+                class RECT(ctypes.Structure):
+                    _fields_ = [('left', ctypes.c_long), ('top', ctypes.c_long),
+                                ('right', ctypes.c_long), ('bottom', ctypes.c_long)]
+
+                rc = RECT()
+                SPI_GETWORKAREA = 0x0030
+                ok = ctypes.windll.user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(rc), 0)
+                if ok:
+                    out['workArea'] = {'x': rc.left, 'y': rc.top,
+                                       'width': rc.right - rc.left,
+                                       'height': rc.bottom - rc.top}
+                hwnd = ctypes.windll.user32.FindWindowW(None, APP_NAME)
+                if hwnd:
+                    out['maximized'] = bool(ctypes.windll.user32.IsZoomed(hwnd))
+                    wr = RECT()
+                    if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(wr)):
+                        out['window'] = {'x': wr.left, 'y': wr.top,
+                                         'width': wr.right - wr.left,
+                                         'height': wr.bottom - wr.top}
+                    # масштаб DPI: 96 = 100 %
+                    try:
+                        out['dpi'] = int(ctypes.windll.user32.GetDpiForWindow(hwnd))
+                    except Exception:
+                        out['dpi'] = None
+            out['screen'] = {'width': 0, 'height': 0}
+        except Exception as e:
+            diag_log(f"get_window_metrics error {e}")
+            out['error'] = str(e)
+        return out
+
     def get_app_info(self):
         diag_log("API get_app_info called")
         try:
@@ -640,6 +679,8 @@ def main():
         frameless=True,
         easy_drag=True,
         focus=True,
+        maximized=True,   # старт в полный экран: нижняя панель не уезжает за край
+
         js_api=api,
         background_color="#F9F9FB"
     )

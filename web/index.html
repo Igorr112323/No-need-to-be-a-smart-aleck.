@@ -145,6 +145,9 @@
   </div>
 
   <div class="top-right" role="toolbar" aria-label="Действия">
+    <button class="icon-btn" id="btnParts" title="Готовые детали" aria-label="Готовые детали">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L19.5 8.5V15.5L12 21L4.5 15.5V8.5L12 3Z" /><path d="M4.5 8.5L12 13L19.5 8.5" /><path d="M12 13V21" /></svg>
+    </button>
     <button class="icon-btn" id="btnOpen" title="Открыть модель" aria-label="Открыть">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10L12 7H17.5A2.5 2.5 0 0 1 20 9.5V16.5A2.5 2.5 0 0 1 17.5 19H6.5A2.5 2.5 0 0 1 4 16.5V7.5Z" />
@@ -323,10 +326,27 @@
     <div style="font-size:11px; color:#6E6E73; margin-top:6px;">До 3 случаев, σ — envelope (худший), запас — min.</div>
   </div>
 
+  <!-- ——— Библиотека готовых деталей (скачаны из открытых репозиториев) ——— -->
+  <div id="popParts" class="popover" role="dialog" aria-label="Готовые детали" style="min-width:280px">
+    <div class="popover-title">Готовые детали</div>
+    <div class="popover-row" style="gap:6px;flex-wrap:wrap">
+      <button class="chip" data-part="round.stl" data-label="Болванка">Болванка</button>
+      <button class="chip" data-part="wallhole.obj" data-label="Пластина с отверстием">Пластина</button>
+      <button class="chip" data-part="pocket.stl" data-label="Корпус с пазом">Корпус</button>
+      <button class="chip" data-part="colored.stl" data-label="Сложная сборка">Сложная</button>
+      <button class="chip" data-part="fuze.obj" data-label="Корпус ракеты">Ракета</button>
+    </div>
+    <div style="font-size:11px;color:#6E6E73;margin-top:10px;line-height:1.4">
+      Детали из открытых репозиториев (mikedh/trimesh, mrdoob/three.js), MIT/BSD.
+      От простых к сложным. Нажмите — деталь загрузится и её можно облегчать.
+    </div>
+  </div>
+
   <div id="legend" aria-hidden="true">
     <div class="legend-title">σ, МПа</div>
     <div class="legend-bar"></div>
-    <div class="legend-labels"><span>0</span><span>120</span><span>240</span></div>
+    <div class="legend-labels"><span id="legendMin">0</span><span id="legendMid">—</span><span id="legendMax">—</span></div>
+    <div class="legend-note" id="legendNote">фон — вне расчёта</div>
   </div>
 
   <div id="splitDivider" aria-hidden="true">

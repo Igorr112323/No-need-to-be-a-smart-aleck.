@@ -231,8 +231,7 @@ const canvas = document.getElementById('scene');
 const scene = new THREE.Scene();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft даёт 9 выборок + игнорирует shadow.radius
+renderer.shadowMap.enabled = false; // тень не нужна: убрана по просьбе (и это самый дорогой проход)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -258,23 +257,13 @@ const ambient = new THREE.AmbientLight(0xffffff, 0.55);
 scene.add(ambient);
 const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
 keyLight.position.set(80, 120, 60);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(1024, 1024); // 4.19 Мпикс/кадр -> 1.05 Мпикс/кадр; сглаживание то же (PCF)
-keyLight.shadow.bias = -0.0006;
-keyLight.shadow.radius = 4;
-keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 400;
-keyLight.shadow.camera.left = -90; keyLight.shadow.camera.right = 90; keyLight.shadow.camera.top = 90; keyLight.shadow.camera.bottom = -90;
+keyLight.castShadow = false; // теней нет — один источник заполняющего света
 scene.add(keyLight);
 const fillLight = new THREE.DirectionalLight(0xffffff, 0.42);
 fillLight.position.set(-65, 45, -80);
 scene.add(fillLight);
-const floorGeo = new THREE.PlaneGeometry(400, 400);
-const floorMat = new THREE.ShadowMaterial({ opacity: 0.18, color: 0x0a0a14 });
-const floor = new THREE.Mesh(floorGeo, floorMat);
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = -10;
-floor.receiveShadow = true;
-scene.add(floor);
+// Плоскость пола удалена вместе с тенями: это был ShadowMaterial, который рисовал
+// ТОЛЬКО тень (сам пол невидим). Без теней он давал бы пустой проход рендера.
 
 // ——— материалы ———
 const bracketMat = new THREE.MeshStandardMaterial({ color: 0xC9CDD3, metalness: 0.85, roughness: 0.35 });
@@ -319,11 +308,11 @@ function organicForRelief(relief, plate) {
 function thicknessForRelief(relief) { if (relief === 0.2) return 9; if (relief === 0.4) return 8; if (relief === 0.6) return 7; return 10; }
 const vertPlate = (() => {
   const geo = createPlate({ w: 56, h: 78, thickness: 10, radius: 7, holes: [{ x: 0, y: 26, r: 4.6 }, { x: 0, y: -26, r: 4.6 }] });
-  const m = new THREE.Mesh(geo, bracketMat); m.castShadow = true; m.receiveShadow = true; m.position.set(0, 29, -5); return m;
+  const m = new THREE.Mesh(geo, bracketMat); m.position.set(0, 29, -5); return m;
 })();
 const horizPlate = (() => {
   const geo = createPlate({ w: 56, h: 70, thickness: 10, radius: 7, holes: [{ x: 0, y: 22, r: 5.4 }] });
-  const m = new THREE.Mesh(geo, bracketMat); m.castShadow = true; m.receiveShadow = true; m.rotation.x = -Math.PI / 2; m.position.set(0, -5, 30); return m;
+  const m = new THREE.Mesh(geo, bracketMat); m.rotation.x = -Math.PI / 2; m.position.set(0, -5, 30); return m;
 })();
 const bracket = new THREE.Group();
 bracket.add(vertPlate, horizPlate);
@@ -344,8 +333,8 @@ function getLightGroup(relief) {
   const orgH = organicForRelief(relief, 'horiz');
   const geoV = createPlate({ w: 56, h: 78, thickness: th, radius: 7, holes: [{ x: 0, y: 26, r: 4.6 }, { x: 0, y: -26, r: 4.6 }], organicHoles: orgV });
   const geoH = createPlate({ w: 56, h: 70, thickness: th, radius: 7, holes: [{ x: 0, y: 22, r: 5.4 }], organicHoles: orgH });
-  const mV = new THREE.Mesh(geoV, bracketMat); mV.castShadow = true; mV.receiveShadow = true; mV.position.copy(vertPlate.position);
-  const mH = new THREE.Mesh(geoH, bracketMat); mH.castShadow = true; mH.receiveShadow = true; mH.rotation.x = -Math.PI / 2; mH.position.copy(horizPlate.position);
+  const mV = new THREE.Mesh(geoV, bracketMat); mV.position.copy(vertPlate.position);
+  const mH = new THREE.Mesh(geoH, bracketMat); mH.rotation.x = -Math.PI / 2; mH.position.copy(horizPlate.position);
   const g = new THREE.Group(); g.add(mV, mH); g.visible = false; scene.add(g);
   lightCache[relief] = { group: g, geoV, geoH, meshes: [mV, mH] };
   if (state.stressField) applyStressToGroup(g, state.stressField);
@@ -404,7 +393,7 @@ function createSupportMarker(id, position, normal) {
   const capMat = new THREE.MeshStandardMaterial({ color: 0x2B2E45, metalness: 0.15, roughness: 0.65 });
   const capMat2 = new THREE.MeshStandardMaterial({ color: 0xE8EBF0, metalness: 0.05, roughness: 0.5 });
   const baseGeo = new THREE.CylinderGeometry(3.2, 3.6, 0.8, 20);
-  const base = new THREE.Mesh(baseGeo, capMat); base.castShadow = true; base.position.y = 0.4;
+  const base = new THREE.Mesh(baseGeo, capMat); base.position.y = 0.4;
   const stemGeo = new THREE.CylinderGeometry(1.3, 1.3, 4.2, 16);
   const stem = new THREE.Mesh(stemGeo, capMat2); stem.position.y = 3.0;
   const headGeo = new THREE.CylinderGeometry(2.0, 2.0, 1.2, 16);
@@ -424,14 +413,80 @@ function createSupportMarker(id, position, normal) {
   const pick = new THREE.Mesh(pickGeo, pickMat); g.add(pick);
   return g;
 }
+// Подпись-спрайт с величиной силы: раньше сила была просто красной стрелкой,
+// и «где приложили и сколько» на экране не читалось.
+function makeForceLabel(text, color = '#D70015') {
+  const cv = document.createElement('canvas');
+  const W = 256, H = 96; cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  // плашка
+  const r = 18;
+  ctx.fillStyle = 'rgba(255,255,255,0.96)';
+  ctx.strokeStyle = color; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(r, 2); ctx.lineTo(W - r, 2); ctx.quadraticCurveTo(W - 2, 2, W - 2, r);
+  ctx.lineTo(W - 2, H - r); ctx.quadraticCurveTo(W - 2, H - 2, W - r, H - 2);
+  ctx.lineTo(r, H - 2); ctx.quadraticCurveTo(2, H - 2, 2, H - r);
+  ctx.lineTo(2, r); ctx.quadraticCurveTo(2, 2, r, 2);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // текст
+  ctx.fillStyle = color;
+  ctx.font = 'bold 46px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, W / 2, H / 2 + 2);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(16, 6, 1);   // в мировых единицах модели
+  return sprite;
+}
+
 function createForceMarker(id, position, direction, valueN) {
-  const dir = direction.clone().normalize(); const len = 14;
+  const dir = direction.clone().normalize();
+  const len = 18;                        // было 14 — стрелку плохо видно
   const g = new THREE.Group(); g.userData = { kind: 'force', id, valueN };
-  const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), len, 0xFF3B30, 3.8, 1.9); g.add(arrow);
-  const pickGeo = new THREE.CylinderGeometry(2.2, 2.2, len, 10); const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const pick = new THREE.Mesh(pickGeo, pickMat); pick.position.copy(dir.clone().multiplyScalar(len / 2)); const up = new THREE.Vector3(0, 1, 0); const q = new THREE.Quaternion().setFromUnitVectors(up, dir); pick.quaternion.copy(q); g.add(pick);
-  g.position.copy(position.clone().add(dir.clone().multiplyScalar(0.2))); g.userData.dir = dir.clone(); g.userData.arrow = arrow;
+  // контрастная стрелка: тёмная обводка + красное тело
+  const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), len, 0xFF3B30, 5.2, 2.6);
+  g.add(arrow);
+
+  // подпись с величиной и номером случая
+  const label = makeForceLabel(String(Math.round(valueN)) + ' Н');
+  // ставим у острия стрелки, чуть в сторону
+  const tip = dir.clone().multiplyScalar(len + 6);
+  label.position.copy(tip);
+  g.add(label);
+  g.userData.label = label;
+
+  // область захвата мышью — крупнее, чтобы попадать
+  const pickGeo = new THREE.CylinderGeometry(3.2, 3.2, len, 10);
+  const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const pick = new THREE.Mesh(pickGeo, pickMat);
+  pick.position.copy(dir.clone().multiplyScalar(len / 2));
+  const up = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(up, dir);
+  pick.quaternion.copy(q);
+  g.add(pick);
+
+  g.position.copy(position.clone().add(dir.clone().multiplyScalar(0.2)));
+  g.userData.dir = dir.clone(); g.userData.arrow = arrow;
+  invalidate();
   return g;
+}
+
+// обновить подпись, если величину поменяли
+function updateForceLabel(marker, valueN) {
+  if (!marker || !marker.userData) return;
+  marker.userData.valueN = valueN;
+  const old = marker.userData.label;
+  if (old) { marker.remove(old); if (old.material && old.material.map) old.material.map.dispose(); old.material && old.material.dispose(); }
+  const label = makeForceLabel(String(Math.round(valueN)) + ' Н');
+  const dir = marker.userData.dir || new THREE.Vector3(0, -1, 0);
+  label.position.copy(dir.clone().multiplyScalar(24));
+  marker.add(label); marker.userData.label = label;
+  invalidate();
 }
 function createKeepZoneMarker(id, position, normal, radiusMm) {
   const g = new THREE.Group(); g.userData = { kind: 'keep', id, radius: radiusMm, normal: normal.clone() };
@@ -686,8 +741,11 @@ function startRealOptimization() {
     units: state.units || 'mm', // E2
     file_name: importedName || 'model.stl',
     relief: state.targetRelief || 0.4,
-    resolution: 64,
-    timeout: 45,
+    // Мерено на реальном прогоне: 16³ = 4.6 c, 24³ = 20.5 c, 32³ = 47.8 c.
+    // Раньше стояло 64³ при таймауте 45 c — расчёт ГАРАНТИРОВАННО обрывался,
+    // поэтому результата и не было видно. 24³ успевает с запасом.
+    resolution: 24,
+    timeout: 120,
   };
   // старт
   window.pywebview.api.start_optimization(JSON.stringify(payload)).then(res => {
@@ -745,7 +803,6 @@ function handleRealResult(result) {
     const geom = stlLoader.parse(bytes.buffer);
     geom.computeVertexNormals();
     const mesh = new THREE.Mesh(geom, bracketMat);
-    mesh.castShadow = true; mesh.receiveShadow = true;
     // центрировать как импорт
     geom.computeBoundingBox();
     const box = geom.boundingBox;
@@ -792,6 +849,16 @@ function handleRealResult(result) {
     } else {
       updateMetrics();
     }
+    // легенда — реальные значения, а не захардкоженные 0/120/240
+    try {
+      const lmin = document.getElementById('legendMin'), lmid = document.getElementById('legendMid'),
+            lmax = document.getElementById('legendMax'), lnote = document.getElementById('legendNote');
+      if (lmin && result.stress_min != null) {
+        const a = result.stress_min, b = result.stress_max;
+        lmin.textContent = formatRu(a); lmid.textContent = formatRu((a + b) / 2); lmax.textContent = formatRu(b);
+        if (lnote) lnote.textContent = 'σ по фон Мизесу, расчёт ' + (result.iterations || '—') + ' итер.';
+      }
+    } catch (e) { /* легенда не критична */ }
     // счётчик итераций
     console.log(`[real] итераций ${result.iterations}, safety ${result.safety}`);
     btnOptimize.classList.remove('optimizing'); optBarFill.style.width = '0%'; isOptimizing = false;
@@ -1071,6 +1138,38 @@ btnOptimize.addEventListener('click', (e) => {
 const stlLoader = new STLLoader();
 const objLoader = new OBJLoader();
 
+// OBJLoader возвращает не BufferGeometry, а группу с индексированной геометрией.
+// Расчёт вокселей ждёт неиндексированный меш — раньше OBJ уходил как есть.
+function geometryFromOBJ(text) {
+  const obj = objLoader.parse(text);
+  const parts = [];
+  obj.traverse(c => { if (c.isMesh && c.geometry) parts.push(c.geometry.clone()); });
+  if (!parts.length) return null;
+  if (parts.length === 1) return parts[0].toNonIndexed();
+  // несколько кусков — склеиваем в одну геометрию
+  const merged = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g));
+  return merged || parts[0].toNonIndexed();
+}
+
+// Простое склеивание неиндексированных геометрий (без внешней зависимости).
+function mergeGeometries(list) {
+  try {
+    const withPos = list.filter(g => g && g.attributes && g.attributes.position);
+    if (!withPos.length) return null;
+    const total = withPos.reduce((n, g) => n + g.attributes.position.count, 0);
+    const out = new THREE.BufferGeometry();
+    const pos = new Float32Array(total * 3);
+    let o = 0;
+    for (const g of withPos) {
+      pos.set(g.attributes.position.array, o);
+      o += g.attributes.position.array.length;
+    }
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.computeVertexNormals();
+    return out;
+  } catch (e) { console.warn('merge failed', e); return null; }
+}
+
 function computeVolumeCm3(geometry) {
   // объём через тетраэдры — для замкнутой сетки
   const pos = geometry.attributes.position;
@@ -1112,7 +1211,7 @@ function replaceWithImportedMesh(mesh, name) {
   mesh.geometry.translate(-center.x, -center.y, -center.z);
   // поднять над полом
   mesh.position.set(0, 10, 0);
-  mesh.castShadow = true; mesh.receiveShadow = true;
+  
   mesh.material = bracketMat.clone();
   importedGroup = new THREE.Group();
   importedGroup.add(mesh);
@@ -1204,11 +1303,8 @@ function handleOpenModelViaApi() {
           geometry = stlLoader.parse(buffer);
         } else if (ext === '.obj') {
           const text = new TextDecoder().decode(bytes);
-          const obj = objLoader.parse(text);
-          let found = null;
-          obj.traverse(c => { if (c.isMesh && !found) found = c.geometry; });
-          if (found) geometry = found;
-          else { showWarning('OBJ без геометрии'); return; }
+          geometry = geometryFromOBJ(text);
+          if (!geometry) { showWarning('OBJ без геометрии'); return; }
         } else {
           try { geometry = stlLoader.parse(buffer); } catch { showWarning('Неизвестный формат'); return; }
         }
@@ -1586,17 +1682,14 @@ let _splitW = 0, _splitH = 0; // размеры canvas для split-вида
 let _interacting = false;     // пользователь сейчас крутит/двигает камеру
 let _rafId = 0;               // текущий requestAnimationFrame (0 = цикла нет)
 
-// заморозить карту теней: она статична, пока не двигаются свет/объекты
-function freezeShadows() {
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;   // пересчитать ОДИН раз на следующем кадре
-}
+// теней нет (shadowMap.enabled = false) — замораживать нечего
+function freezeShadows() {}
 
 let _framesWanted = 0;        // сколько кадров ещё нужно дорисовать принудительно
 
 // «что-то изменилось»: тень/сцена/размер/вид
 function invalidate(shadowsToo = false) {
-  if (shadowsToo) renderer.shadowMap.needsUpdate = true;
+  // параметр оставлен для совместимости вызовов; теней нет, пересчитывать нечего
   _needsRender = true;
   _framesWanted = Math.max(_framesWanted || 0, 1);
   if (!_rafId && !document.hidden) _rafId = requestAnimationFrame(_tick);
@@ -1735,6 +1828,124 @@ document.addEventListener('click', (e)=>{
     }
   }catch(_){}
 });
+// ——— ГОТОВЫЕ ДЕТАЛИ ———
+// Детали лежат локально в web/models (без интернета): скачаны из открытых репозиториев
+// mikedh/trimesh и mrdoob/three.js (MIT/BSD) — от простых к сложным.
+const PARTS = [
+  { file: 'round.stl',    label: 'Болванка (простая)' },
+  { file: 'wallhole.obj', label: 'Пластина с отверстием' },
+  { file: 'pocket.stl',   label: 'Корпус с пазом' },
+  { file: 'colored.stl',  label: 'Сложная сборка' },
+  { file: 'fuze.obj',     label: 'Корпус ракеты' },
+];
+
+function loadPartByName(file, label) {
+  showPhase('Загрузка детали…');
+  fetch('models/' + file)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(buf => {
+      let geometry = null;
+      if (file.toLowerCase().endsWith('.obj')) {
+        geometry = geometryFromOBJ(new TextDecoder().decode(buf));
+      } else {
+        geometry = stlLoader.parse(buf);
+      }
+      if (!geometry) throw new Error('геометрия не прочитана');
+      geometry.computeBoundingBox();
+      hidePhase();
+      // единицы для готовых деталей — миллиметры (это наши, проверенные)
+      if (!state.units) state.units = 'mm';
+      finalizeImport(geometry, label || file);
+      applyDefaultSupportsAndForce();
+    })
+    .catch(e => { hidePhase(); showWarning('Не удалось загрузить деталь: ' + e.message); });
+}
+
+// Чтобы «Оптимизировать» сразу работало, ставим минимально осмысленный набор условий:
+// две опоры снизу и одна сила сверху. Пользователь может их подвинуть или удалить.
+function applyDefaultSupportsAndForce() {
+  if (!importedGroup) return;
+  // размеры загруженной детали
+  const box = new THREE.Box3().setFromObject(importedGroup);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  // очистить прежние условия
+  state.supports.forEach(sp => { const m = supportsGroup.children.find(c => c.userData.id === sp.id); if (m) supportsGroup.remove(m); });
+  state.forces.forEach(f => { const m = forcesGroup.children.find(c => c.userData.id === f.id); if (m) forcesGroup.remove(m); });
+  state.supports.length = 0; state.forces.length = 0;
+
+  const down = new THREE.Vector3(0, -1, 0);
+  const up = new THREE.Vector3(0, 1, 0);
+  const bottomY = box.min.y;
+
+  // две опоры по краям снизу
+  [-0.28, 0.28].forEach(k => {
+    const p = new THREE.Vector3(center.x + size.x * k, bottomY, center.z);
+    const id = genId();
+    state.supports.push({ id, position: p.clone(), normal: down.clone() });
+    supportsGroup.add(createSupportMarker(id, p, down));
+  });
+
+  // одна сила сверху по центру
+  const fp = new THREE.Vector3(center.x, box.max.y, center.z);
+  const id = genId();
+  const rec = { kind: 'force', id, position: fp.clone(), direction: down.clone(), valueN: 500, case: activeLoadcase };
+  state.forces.push(rec);
+  forcesGroup.add(createForceMarker(id, fp, down, 500));
+
+  updateMetrics();
+  invalidate();
+  showToast('Готово: 2 опоры и сила 500 Н — можно нажимать «Оптимизировать»');
+}
+
+function setupPartsUI() {
+  const btn = document.getElementById('btnParts');
+  const pop = document.getElementById('popParts');
+  if (!btn || !pop) return;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pop.classList.contains('show')) { pop.classList.remove('show'); return; }
+    positionPopoverNearElement(pop, btn, 'bottom');
+    showPopover(pop);
+  });
+  pop.querySelectorAll('[data-part]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      pop.classList.remove('show');
+      loadPartByName(chip.dataset.part, chip.dataset.label);
+    });
+  });
+}
+setupPartsUI();
+
+// ——— ГРАНИЦЫ РАБОЧЕГО СТОЛА (фикс «нижней панели не видно») ———
+// window.innerHeight в WebView2 — это высота ВЬЮПОРТА, а не экрана. Когда окно
+// максимизируется и/или есть таскбар, панели, прижатые к bottom, могут уезжать за край.
+// Берём у Windows реальную рабочую область и кладём её в CSS-переменную --work-h.
+function applyWorkArea(){
+  const root = document.documentElement;
+  const send = (m) => { if (m && m.workArea) {
+      root.style.setProperty('--work-h', m.workArea.height + 'px');
+      root.style.setProperty('--work-w', m.workArea.width + 'px');
+      root.style.setProperty('--win-y', (m.window ? m.window.y : 0) + 'px');
+      window.__diag && window.__diag('work-area ' + JSON.stringify(m.workArea) + ' maximized=' + m.maximized);
+    } else {
+      // не Windows / нет API — оставляем как есть
+      root.style.setProperty('--work-h', window.innerHeight + 'px');
+    } };
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.get_window_metrics) {
+    window.pywebview.api.get_window_metrics().then(send).catch(()=>{
+      root.style.setProperty('--work-h', window.innerHeight + 'px');
+    });
+  } else {
+    root.style.setProperty('--work-h', window.innerHeight + 'px');
+  }
+}
+applyWorkArea();
+window.addEventListener('resize', () => { applyWorkArea(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applyWorkArea(); });
+// при смене состояния окна (максимизация) тоже пересчитать
+window.addEventListener('pywebviewready', () => setTimeout(applyWorkArea, 120));
+
 // listeners-attached маркер
 try{ window.__diag && window.__diag('listeners-attached'); }catch(e){}
 console.log('%cOpenLight Этап 5 — js_api, импорт STL, проекты, автосейв', 'color:#007AFF;font-weight:600');

@@ -50,18 +50,18 @@ def test_render_stops_when_window_hidden():
 
 
 # ——— 2. тень ———
-def test_shadow_map_frozen_and_smaller():
-    """Карта теней не пересчитывается каждый кадр и не 2048²."""
-    assert "shadowMap.autoUpdate = false" in APP, (
-        "карта теней снова пересчитывается каждый кадр (autoUpdate=true)"
-    )
-    m = re.search(r"shadow\.mapSize\.set\((\d+),\s*(\d+)\)", APP)
-    assert m, "не найден размер карты теней"
-    w, h = int(m.group(1)), int(m.group(2))
-    assert w * h <= 1024 * 1024, f"карта теней слишком большая: {w}x{h}"
-    assert "PCFShadowMap" in APP and "PCFSoftShadowMap" not in APP.replace(
-        "PCFSoftShadowMap даёт", ""
-    ), "вернулся PCFSoft (9 выборок на пиксель + игнорирует shadow.radius)"
+def test_shadows_completely_off():
+    """Тени убраны полностью (по требованию): конвейер выключен, нет кастеров и нет пола-тени."""
+    assert "shadowMap.enabled = false" in APP, "тени снова включены"
+    # ни один меш не должен кастовать/принимать тень
+    assert "castShadow = true" not in APP, "вернулся castShadow = true"
+    assert "receiveShadow = true" not in APP, "вернулся receiveShadow = true"
+    # плоскость пола была ShadowMaterial — без теней это пустой проход рендера
+    # (проверяем именно КОД, а не упоминание в комментарии)
+    assert "new THREE.ShadowMaterial" not in APP, "вернулась плоскость-тень (ShadowMaterial)"
+    assert "PlaneGeometry(400, 400)" not in APP, "вернулась плоскость пола"
+    # и размер карты теней не должен вернуться
+    assert "mapSize.set(2048" not in APP, "вернулся размер карты теней 2048²"
 
 
 # ——— 3. размеры canvas ———
