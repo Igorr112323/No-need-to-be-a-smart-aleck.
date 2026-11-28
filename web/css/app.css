@@ -250,15 +250,21 @@ body {
    Стиль Apple: без рамки и фона, только воздух и приглушённый текст.
    Акцент — только на числе. Наведение даёт лёгкую подложку. */
 .accuracy-pill {
-  position: fixed; top: 40px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 46px; left: 50%; transform: translateX(-50%);
   display: flex; align-items: baseline; gap: 7px;
   padding: 6px 14px; border: 0; border-radius: 999px;
   background: transparent; cursor: pointer;
-  font: inherit; color: #6E6E73;
+  font: inherit; color: #5A5A60;
+  /* Бейдж висел прямо над заголовком и терялся на светлом фоне: на снимке
+     он перечёркивал слово «OpenLight». Даём ему собственную подложку и
+     сдвигаем ниже, чтобы не пересекаться с заголовком окна. */
+  background: rgba(255,255,255,0.86);
+  border: 1px solid rgba(0,0,0,0.06);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   transition: background 160ms ease, opacity 160ms ease;
-  z-index: 12; opacity: 0.85;
+  z-index: 12; opacity: 1;
 }
-.accuracy-pill:hover { background: rgba(0,0,0,0.04); opacity: 1; }
+.accuracy-pill:hover { background: rgba(0,0,0,0.05); opacity: 1; }
 .accuracy-value { font-size: 13px; font-weight: 600; color: #1D1D1F; letter-spacing: -0.01em; }
 .accuracy-text { font-size: 12px; font-weight: 400; }
 .acc-list { display: flex; flex-direction: column; gap: 2px; }

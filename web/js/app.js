@@ -99,6 +99,15 @@ if(metricsToggle && metricsPanel){
 const toastEl = document.getElementById('toast');
 function showToast(msg) {
   toastEl.textContent = msg;
+  // Тост не должен накрывать открытую панель: на снимке 07-optimize-no-supports
+  // плашка «Выберите облегчение» лежала прямо на панели «Облегчение» и
+  // перечёркивала значение 40 %. Поднимаем тост над самой нижней панелью.
+  try {
+    const open = document.querySelector('.popover.show');
+    const base = 96;
+    const lift = open ? Math.max(0, window.innerHeight - open.getBoundingClientRect().top + 12) : 0;
+    toastEl.style.bottom = (base + lift) + 'px';
+  } catch (e) { toastEl.style.bottom = ''; }
   toastEl.classList.add('show');
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2600);
@@ -386,6 +395,14 @@ function positionPopoverNearElement(el, anchorEl, side = 'top') {
   else if (side === 'material') { left = r.left; top = r.top - h - 16; }
   left = Math.max(12, Math.min(window.innerWidth - w - 12, left));
   top = Math.max(12, Math.min(window.innerHeight - h - 12, top));
+  // Панель не должна накрывать док снизу: на снимке 07-optimize-no-supports
+  // попап «Облегчение» лёг на кнопки дока и перекрыл их. Если панель
+  // пересекается с нижним доком — поднимаем её над ним.
+  const dock = document.querySelector('.bottom-center');
+  if (dock) {
+    const d = dock.getBoundingClientRect();
+    if (top + h > d.top - 8) top = Math.max(12, d.top - h - 8);
+  }
   el.style.left = left + 'px'; el.style.top = top + 'px';
 }
 
@@ -1314,8 +1331,9 @@ function replaceWithImportedMesh(mesh, name) {
   state.keepZones.forEach(k => { const m = keepZonesGroup.children.find(c => c.userData.id === k.id); if (m) keepZonesGroup.remove(m); });
   state.supports.length = 0; state.forces.length = 0; state.keepZones.length = 0; state.history.length = 0;
   // камера — приблизить к модели
-  controls.target.set(0, 10, 0); camera.position.set(110, 90, 110); controls.update();
+  fitCameraToObject(importedGroup, { padding: 1.2 });
   document.getElementById('centerHint').classList.add('hidden');
+  syncTitlebar();   // иначе в заголовке навсегда остаётся «Полотно пусто»
   invalidate(true); // новая геометрия -> тень пересчитать, кадр нарисовать
   showToast('Модель загружена: ' + name);
   scheduleAutosave();
@@ -2031,10 +2049,6 @@ function renderCompare() {
     finish();
   });
 
-  if (mode === 'before') loadOne(set.before, 'before', 0);
-  else if (mode === 'after') loadOne(set.after, 'after', 0);
-  else Promise.all([loadOne(set.before, 'before', 0), loadOne(set.after, 'after', 0)]);
-
 }
 
 // Показать/скрыть рабочую сцену (деталь, маркеры сил и опор).
@@ -2065,22 +2079,52 @@ function exitCompare() {
 }
 
 // Подогнать камеру под пару «до/после», чтобы обе детали были видны целиком.
+// ——— ВПИСЫВАНИЕ МОДЕЛИ В КАДР ———
+// Раньше при импорте камера ставилась по константам (110, 90, 110), а при
+// показе пары — по расстоянию radius*1.9. На высоких деталях это обрезало
+// модель краями окна: на снимке 14-parts-panel видно, что деталь уходит за
+// нижнюю и левую границы. Теперь расстояние считается по вертикальному и
+// горизонтальному углу обзора отдельно, с запасом 15 %.
+function fitCameraToObject(object3d, opts = {}) {
+  try {
+    const box = new THREE.Box3().setFromObject(object3d);
+    if (box.isEmpty()) return false;
+    const size = new THREE.Vector3(); box.getSize(size);
+    const center = new THREE.Vector3(); box.getCenter(center);
+    const radius = Math.max(size.x, size.y, size.z) * 0.5 || 1;
+
+    const pad = opts.padding || 1.15;              // 15 % запаса по краям
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const aspect = Math.max(0.2, window.innerWidth / Math.max(1, window.innerHeight));
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    // берём более тесный из двух углов — иначе по ширине обрежет
+    const distV = radius / Math.tan(vFov / 2);
+    const distH = radius / Math.tan(hFov / 2);
+    const dist = Math.max(distV, distH) * pad;
+
+    const dir = (opts.direction || new THREE.Vector3(0.62, 0.52, 0.78)).clone().normalize();
+    controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(dir, dist);
+    camera.near = Math.max(0.05, radius / 200);
+    camera.far = Math.max(2000, dist * 20);
+    camera.updateProjectionMatrix();
+    controls.update();
+    invalidate();
+    return true;
+  } catch (e) {
+    console.warn('fitCameraToObject', e);
+    return false;
+  }
+}
+
 function frameCompareView(group) {
   try {
     const box = new THREE.Box3().setFromObject(group);
     if (box.isEmpty()) return;
     const size = new THREE.Vector3(); box.getSize(size);
     const center = new THREE.Vector3(); box.getCenter(center);
-    const radius = Math.max(size.x, size.y, size.z);
-    controls.target.copy(center);
-    // отодвигаем камеру пропорционально размеру пары
-    const dist = radius * 1.9;
-    camera.position.set(center.x + dist * 0.6, center.y + dist * 0.55, center.z + dist * 0.75);
-    camera.near = Math.max(0.1, radius / 100);
-    camera.far = radius * 50;
-    camera.updateProjectionMatrix();
-    controls.update();
-    invalidate();
+    // вписываем по углам обзора, а не по константе: иначе пара обрезается
+    fitCameraToObject(group, { padding: 1.25 });
   } catch (e) { console.warn('frameCompareView', e); }
 }
 

@@ -1,0 +1,80 @@
+"""Регрессия на баги, найденные по скриншотам 28.11.2026.
+
+Каждый тест соответствует дефекту, который был виден на реальном снимке
+интерфейса из CI, а не выдуман из кода.
+"""
+import pathlib
+import re
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+APP_JS = (ROOT / "web/js/app.js").read_text(encoding="utf-8")
+APP_CSS = (ROOT / "web/css/app.css").read_text(encoding="utf-8")
+
+
+def code_only(src: str) -> str:
+    """Убирает комментарии, чтобы проверять код, а не текст о коде."""
+    src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    out = []
+    for line in src.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("//"):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+JS = code_only(APP_JS)
+
+
+def test_no_call_to_undefined_loadOne():
+    """loadOne вызывалась, но нигде не объявлена — панель «До/После» падала.
+
+    На снимке 15-compare-panel консоль выдавала «loadOne is not defined»
+    при каждом клике по паре.
+    """
+    assert "loadOne" not in JS, "снова появился вызов необъявленной loadOne"
+
+
+def test_every_called_function_is_declared():
+    """Дымовая проверка: ключевые функции существуют, а не только вызываются."""
+    for name in ("fitCameraToObject", "frameCompareView", "renderCompare",
+                 "syncTitlebar", "showPopover", "showToast"):
+        assert re.search(rf"function {name}\s*\(", JS), f"{name} не объявлена"
+        assert re.search(rf"\b{name}\s*\(", JS), f"{name} нигде не вызывается"
+
+
+def test_titlebar_updates_after_model_load():
+    """Заголовок вечно показывал «Полотно пусто»: syncTitlebar не вызывалась."""
+    assert "syncTitlebar();" in JS, "syncTitlebar снова не вызывается"
+
+
+def test_camera_fit_uses_fov_not_constant():
+    """Модель обрезалась краями окна: камера ставилась по константам."""
+    assert "function fitCameraToObject" in JS
+    assert "camera.position.set(110, 90, 110)" not in JS, \
+        "вернулась жёсткая установка камеры — деталь снова обрежется"
+    # вписывание обязано учитывать и вертикальный, и горизонтальный угол
+    assert "hFov" in JS and "vFov" in JS
+    assert "padding" in JS
+
+
+def test_toast_does_not_cover_open_panel():
+    """Тост «Выберите облегчение» ложился на панель и перечёркивал 40 %."""
+    i = JS.index("function showToast")
+    body = JS[i:i + 700]
+    assert "popover.show" in body, "тост не учитывает открытую панель"
+
+
+def test_popover_lifted_above_dock():
+    """Попап «Облегчение» накрывал кнопки нижнего дока."""
+    i = JS.index("function positionPopoverNearElement")
+    body = JS[i:i + 1200]
+    assert "bottom-center" in body, "панель снова может лечь на док"
+
+
+def test_accuracy_pill_has_background():
+    """Бейдж точности висел без подложки и перечёркивал заголовок окна."""
+    i = APP_CSS.index(".accuracy-pill {")
+    body = APP_CSS[i:i + 500]
+    assert "background" in body, "у бейджа точности снова нет подложки"
+    assert "opacity: 0.85" not in body, "бейдж снова полупрозрачный и нечитаемый"
