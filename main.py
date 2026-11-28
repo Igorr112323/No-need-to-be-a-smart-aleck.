@@ -50,6 +50,7 @@ def get_build_number() -> str:
 
 
 APP_VERSION = get_version()
+_MAIN_WINDOW = None   # окно pywebview, ставится в create_window
 BUILD_NUMBER = get_build_number()
 
 
@@ -611,11 +612,58 @@ class Api:
                 return {'ok': False, 'reason': 'no hwnd'}
             WM_NCLBUTTONDOWN = 0x00A1
             HTCAPTION = 2
+            SW_RESTORE = 9
+
+            # ГЛАВНАЯ ПРИЧИНА «окно не двигается»: окно стартует развёрнутым
+            # (maximized=True). Для развёрнутого окна Windows НЕ запускает
+            # перетаскивание за заголовок — так же ведёт себя и системное окно.
+            # Поэтому сначала восстанавливаем, потом начинаем жест. Ровно это
+            # делает Windows, когда тянешь за заголовок развёрнутого окна.
+            was_max = bool(ctypes.windll.user32.IsZoomed(hwnd))
+            if was_max:
+                ctypes.windll.user32.ShowWindow(hwnd, SW_RESTORE)
+                diag_log("start_window_drag: окно было развёрнуто — восстановлено")
+
             ctypes.windll.user32.ReleaseCapture()
             ctypes.windll.user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
-            return {'ok': True}
+            return {'ok': True, 'wasMaximized': was_max}
         except Exception as e:
             diag_log(f"start_window_drag error {e}")
+            return {'ok': False, 'reason': str(e)}
+
+    def move_window(self, x, y):
+        """Резервное перетаскивание: поставить окно в точку (x, y) экрана.
+
+        Нужно, если SendMessage(WM_NCLBUTTONDOWN) не сработал — например, жест
+        перехватила система. Тогда окно тащим вручную по дельтам мыши.
+        """
+        try:
+            if _MAIN_WINDOW is None:
+                return {'ok': False, 'reason': 'no window'}
+            _MAIN_WINDOW.move(int(x), int(y))
+            return {'ok': True}
+        except Exception as e:
+            diag_log(f"move_window error {e}")
+            return {'ok': False, 'reason': str(e)}
+
+    def get_window_position(self):
+        """Текущая позиция окна — чтобы резервное перетаскивание не прыгало."""
+        if os.name != 'nt':
+            return {'ok': False, 'reason': 'not windows'}
+        try:
+            import ctypes
+
+            class RECT(ctypes.Structure):
+                _fields_ = [('left', ctypes.c_long), ('top', ctypes.c_long),
+                            ('right', ctypes.c_long), ('bottom', ctypes.c_long)]
+            hwnd = ctypes.windll.user32.FindWindowW(None, APP_NAME)
+            if not hwnd:
+                return {'ok': False, 'reason': 'no hwnd'}
+            rc = RECT()
+            ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rc))
+            return {'ok': True, 'x': rc.left, 'y': rc.top,
+                    'width': rc.right - rc.left, 'height': rc.bottom - rc.top}
+        except Exception as e:
             return {'ok': False, 'reason': str(e)}
 
     def resize_window(self, edge):
@@ -775,11 +823,20 @@ def main():
         # всё окно и обнуляет DRAG_REGION_DIRECT_TARGET_ONLY (см. комментарий выше).
         easy_drag=False,
         focus=True,
-        maximized=True,   # старт в полный экран: нижняя панель не уезжает за край
+        # Стартуем ОКНОМ ПО ЦЕНТРУ, а не развёрнутым. Раньше стояло maximized=True
+        # «чтобы панель не уезжала», но это дало две проблемы разом:
+        #   — развёрнутое окно нельзя тащить за заголовок (поведение Windows);
+        #   — при закрытии приложение «запоминало» развёрнутый вид.
+        # Правильное решение — обычное окно + корректный расчёт рабочей области.
+        maximized=False,
 
         js_api=api,
         background_color="#F9F9FB"
     )
+    # держим ссылку на окно: нужно для резервного перетаскивания через move()
+    global _MAIN_WINDOW
+    _MAIN_WINDOW = window
+
     # обработчики событий для лога
     def _on_loaded():
         diag_log("event loaded")

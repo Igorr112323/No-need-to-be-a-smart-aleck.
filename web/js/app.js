@@ -353,16 +353,18 @@ const legendEl = document.getElementById('legend');
 const splitDivider = document.getElementById('splitDivider');
 const restorePrompt = document.getElementById('restorePrompt');
 
-function hideAllPopovers() {
-  popForce.classList.remove('show');
-  popKeep.classList.remove('show');
-  popMaterial.classList.remove('show');
-  popSettings.classList.remove('show');
+// Все поповеры в одном месте. Раньше список был прописан руками в двух
+// функциях, и новые панели («Готовые детали», «До/После», «Точность») в него
+// не попали — поэтому на экране могли висеть два окна сразу и перекрывать
+// друг друга (владелец это и увидел на скриншоте).
+const ALL_POPOVERS = () => document.querySelectorAll('.popover');
+
+function hideAllPopovers(except) {
+  ALL_POPOVERS().forEach(p => { if (p !== except) p.classList.remove('show'); });
 }
 function showPopover(el) {
-  if (el !== popRelief && el !== restorePrompt) {
-    popForce.classList.remove('show'); popKeep.classList.remove('show'); popMaterial.classList.remove('show'); popSettings.classList.remove('show');
-  }
+  // ПРАВИЛО: одновременно открыт ровно один поповер.
+  hideAllPopovers(el);
   el.classList.add('show');
 }
 function positionPopoverAt(el, point3D, offsetY = 22) {
@@ -1968,35 +1970,118 @@ function renderCompare() {
   const group = new THREE.Group(); group.name = 'compare';
   const mode = compareState.mode;
 
-  const loadOne = (url, side, offset) => new Promise((resolve) => {
-    fetch('models/' + url).then(r => r.arrayBuffer()).then(buf => {
-      const geo = stlLoader.parse(buf);
-      geo.computeVertexNormals();
-      geo.computeBoundingBox();
-      // нормализуем размер, чтобы «до» и «после» были одного масштаба
-      const bb = geo.boundingBox, sz = new THREE.Vector3(); bb.getSize(sz);
+  // Общая точка для «до» и «после»: масштаб считаем от пары, а не от каждой
+  // детали отдельно. Иначе «до» и «после» получают разный масштаб, и разница
+  // в размере врёт — на глаз кажется, что облегчение меняет габарит.
+  // Масштабируем обе геометрии одним коэффициентом, посчитанным по «до».
+  const cacheKey = set.id;
+  const applyScaleTo = (geo, k, offsetX) => {
+    geo.scale(k, k, k);
+    geo.computeBoundingBox();
+    const c = new THREE.Vector3(); geo.boundingBox.getCenter(c);
+    geo.translate(-c.x, -c.y, -c.z);
+    geo.translate(offsetX, 0, 0);
+    return geo;
+  };
+
+  const loadRaw = (url) => fetch('models/' + url)
+    .then(r => r.arrayBuffer())
+    .then(buf => stlLoader.parse(buf));
+
+  const finish = () => {
+    // Изоляция: на время просмотра пары прячем рабочую деталь, иначе две
+    // разные модели накладываются друг на друга (это и было на скриншоте).
+    setWorkspaceVisible(false);
+    // добавить группу в сцену ТОЛЬКО когда геометрия уже загружена
+    scene.add(group);
+    compareState.group = group;
+    // укрупнить вид, чтобы пара была видна целиком
+    try { if (typeof frameCompareView === 'function') frameCompareView(group); } catch (e) {}
+    invalidate();
+  };
+
+  if (mode === 'overlay') {
+    Promise.all([loadRaw(set.before), loadRaw(set.after)]).then(([gb, ga]) => {
+      gb.computeBoundingBox();
+      const sz = new THREE.Vector3(); gb.boundingBox.getSize(sz);
       const k = 80 / Math.max(sz.x, sz.y, sz.z);
-      geo.scale(k, k, k);
-      geo.computeBoundingBox();
-      const c = new THREE.Vector3(); geo.boundingBox.getCenter(c);
-      geo.translate(-c.x, -c.y, -c.z);
-      geo.translate(offset, 0, 0);
-      const mat = side === 'before'
-        ? new THREE.MeshStandardMaterial({ color: 0x9AA0A6, metalness: 0.1, roughness: 0.8 })
-        : new THREE.MeshStandardMaterial({ color: 0x0A84FF, metalness: 0.25, roughness: 0.55 });
-      if (mode === 'overlay') { mat.transparent = true; mat.opacity = side === 'before' ? 0.22 : 0.95; }
-      group.add(new THREE.Mesh(geo, mat));
-      resolve();
-    }).catch(() => resolve());
+      const mb = new THREE.MeshStandardMaterial({ color: 0x9AA0A6, metalness: 0.1, roughness: 0.8, transparent: true, opacity: 0.22 });
+      const ma = new THREE.MeshStandardMaterial({ color: 0x0A84FF, metalness: 0.25, roughness: 0.55 });
+      group.add(new THREE.Mesh(applyScaleTo(gb, k, 0), mb));
+      group.add(new THREE.Mesh(applyScaleTo(ga, k, 0), ma));
+      finish();
+    }).catch(() => finish());
+    return;
+  }
+
+  const url = (mode === 'before') ? set.before : set.after;
+  const side = (mode === 'before') ? 'before' : 'after';
+  loadRaw(url).then(g => {
+    g.computeBoundingBox();
+    const sz = new THREE.Vector3(); g.boundingBox.getSize(sz);
+    const k = 80 / Math.max(sz.x, sz.y, sz.z);
+    const mat = side === 'before'
+      ? new THREE.MeshStandardMaterial({ color: 0x9AA0A6, metalness: 0.1, roughness: 0.8 })
+      : new THREE.MeshStandardMaterial({ color: 0x0A84FF, metalness: 0.25, roughness: 0.55 });
+    group.add(new THREE.Mesh(applyScaleTo(g, k, 0), mat));
+    finish();
+  }).catch(() => {
+    // честно сообщаем, а не оставляем пустую сцену без объяснений
+    showWarning('Не удалось загрузить пару «' + set.label + '»');
+    finish();
   });
 
   if (mode === 'before') loadOne(set.before, 'before', 0);
   else if (mode === 'after') loadOne(set.after, 'after', 0);
   else Promise.all([loadOne(set.before, 'before', 0), loadOne(set.after, 'after', 0)]);
 
-  scene.add(group);
-  compareState.group = group;
+}
+
+// Показать/скрыть рабочую сцену (деталь, маркеры сил и опор).
+// Запоминаем исходную видимость, чтобы вернуть её ТОЧНО как было: у нас
+// одновременно живут bracket и importedGroup, и один из них всегда скрыт.
+let compareSavedVisibility = null;
+
+function setWorkspaceVisible(visible) {
+  try {
+    const items = [bracket, importedGroup, supportsGroup, forcesGroup].filter(Boolean);
+    if (!visible) {
+      if (!compareSavedVisibility) {
+        compareSavedVisibility = items.map(o => ({ obj: o, visible: o.visible }));
+      }
+      items.forEach(o => { o.visible = false; });
+    } else if (compareSavedVisibility) {
+      compareSavedVisibility.forEach(({ obj, visible: v }) => { obj.visible = v; });
+      compareSavedVisibility = null;
+    }
+  } catch (e) { console.warn('setWorkspaceVisible', e); }
+}
+
+function exitCompare() {
+  clearCompareGroup();
+  compareState.id = null;
+  setWorkspaceVisible(true);
   invalidate();
+}
+
+// Подогнать камеру под пару «до/после», чтобы обе детали были видны целиком.
+function frameCompareView(group) {
+  try {
+    const box = new THREE.Box3().setFromObject(group);
+    if (box.isEmpty()) return;
+    const size = new THREE.Vector3(); box.getSize(size);
+    const center = new THREE.Vector3(); box.getCenter(center);
+    const radius = Math.max(size.x, size.y, size.z);
+    controls.target.copy(center);
+    // отодвигаем камеру пропорционально размеру пары
+    const dist = radius * 1.9;
+    camera.position.set(center.x + dist * 0.6, center.y + dist * 0.55, center.z + dist * 0.75);
+    camera.near = Math.max(0.1, radius / 100);
+    camera.far = radius * 50;
+    camera.updateProjectionMatrix();
+    controls.update();
+    invalidate();
+  } catch (e) { console.warn('frameCompareView', e); }
 }
 
 function setupCompareUI() {
@@ -2020,18 +2105,37 @@ function setupCompareUI() {
 
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (pop.classList.contains('show')) { pop.classList.remove('show'); return; }
+    if (pop.classList.contains('show')) {
+      // панель закрыли — вернуть рабочую деталь, иначе останется пустая сцена
+      pop.classList.remove('show');
+      exitCompare();
+      return;
+    }
     positionPopoverNearElement(pop, btn, 'bottom');
     showPopover(pop);
     if (!compareState.id) { const first = grid.querySelector('.chip'); if (first) first.click(); }
   });
 
-  document.getElementById('compareBefore').addEventListener('click', () => { compareState.mode = 'before'; renderCompare(); });
-  document.getElementById('compareAfter').addEventListener('click', () => { compareState.mode = 'after'; renderCompare(); });
-  document.getElementById('compareToggle').addEventListener('click', () => {
-    compareState.mode = compareState.mode === 'overlay' ? 'after' : 'overlay';
-    renderCompare();
+  // клик мимо панели и Esc тоже возвращают рабочую деталь
+  document.addEventListener('mousedown', (e) => {
+    if (!pop.classList.contains('show')) return;
+    if (pop.contains(e.target) || btn.contains(e.target)) return;
+    if (compareState.id) exitCompare();
   });
+
+  // Режим показываем явно: нажатая кнопка подсвечена. Раньше состояние было
+  // непонятно — на скриншоте владелец не мог сказать, что сейчас на экране.
+  const modeButtons = [document.getElementById('compareBefore'),
+                       document.getElementById('compareAfter'),
+                       document.getElementById('compareToggle')];
+  const setMode = (mode) => {
+    compareState.mode = mode;
+    modeButtons.forEach(b => {
+      if (b) b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    renderCompare();
+  };
+  modeButtons.forEach(b => { if (b) b.addEventListener('click', () => setMode(b.dataset.mode)); });
 }
 setupCompareUI();
 
@@ -2153,6 +2257,18 @@ function applyWorkArea(){
     root.style.setProperty('--work-h', Math.round(cssH) + 'px');
     root.style.setProperty('--work-w', Math.round(cssW) + 'px');
     root.style.setProperty('--win-y', Math.round((m.window ? m.window.y : 0) / scale) + 'px');
+
+    // Насколько НИЗ окна ниже низа рабочей области. Обычно 0, но в развёрнутом
+    // виде окно может заходить под панель задач — тогда нижние панели уезжают
+    // за край. Считаем честно по геометрии окна, а не на глаз.
+    let dock = 28;
+    if (m.window && typeof m.window.height === 'number') {
+      const winBottomCss = (m.window.y + m.window.height) / scale;
+      const workBottomCss = (m.workArea.y + m.workArea.height) / scale;
+      const overlap = Math.max(0, Math.round(winBottomCss - workBottomCss));
+      dock = 28 + overlap;
+    }
+    root.style.setProperty('--dock-bottom', dock + 'px');
     window.__diag && window.__diag('work-area ' + JSON.stringify(m.workArea) +
       ' scale=' + scale + ' -> css ' + Math.round(cssW) + 'x' + Math.round(cssH) +
       ' maximized=' + m.maximized);
@@ -2199,11 +2315,55 @@ window.addEventListener('mousedown', function (e) {
   // работает и перетаскивание, и Aero Snap (прилипание к краям), и «встряхивание».
   if (e.button === 0 && t && t.closest && t.closest(DRAG_SELECTOR) && !t.closest(CTRL_SELECTOR)) {
     e.preventDefault();
-    if (window.pywebview && window.pywebview.api && window.pywebview.api.start_window_drag) {
-      window.pywebview.api.start_window_drag();
-    }
+    beginWindowDrag(e);
   }
 }, true); // capture=true — срабатывает раньше обработчика pywebview на window
+
+// ——— перетаскивание окна ———
+// Основной путь: SendMessage(WM_NCLBUTTONDOWN, HTCAPTION) — штатный жест Windows,
+// он же даёт Aero Snap и прилипание к краям.
+// Резервный путь: если окно не сдвинулось (жест перехвачен системой), тащим
+// вручную по дельтам мыши. Раньше основного хватало не всегда, и окно просто
+// не двигалось — теперь есть страховка.
+function beginWindowDrag(e) {
+  const api = window.pywebview && window.pywebview.api;
+  if (!api) return;
+
+  const startX = e.screenX, startY = e.screenY;
+  let manual = false, originX = 0, originY = 0, moved = false;
+
+  const onMove = (ev) => {
+    const dx = ev.screenX - startX;
+    const dy = ev.screenY - startY;
+    if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    moved = true;
+    if (manual && api.move_window) api.move_window(originX + dx, originY + dy);
+  };
+  const onUp = () => {
+    window.removeEventListener('mousemove', onMove, true);
+    window.removeEventListener('mouseup', onUp, true);
+  };
+  window.addEventListener('mousemove', onMove, true);
+  window.addEventListener('mouseup', onUp, true);
+
+  const goManual = () => {
+    if (manual) return;
+    if (!api.get_window_position || !api.move_window) return;
+    api.get_window_position().then((pos) => {
+      if (!pos || !pos.ok) return;
+      manual = true;
+      originX = pos.x; originY = pos.y;
+    }).catch(() => {});
+  };
+
+  if (api.start_window_drag) {
+    api.start_window_drag().then((r) => {
+      if (!r || r.ok === false) goManual();
+    }).catch(goManual);
+  } else {
+    goManual();
+  }
+}
 
 // изменение размера за край окна
 document.querySelectorAll('.resize-zone').forEach(function (zone) {

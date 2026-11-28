@@ -356,7 +356,8 @@
   </div>
 
   <!-- ——— Библиотека готовых деталей (скачаны из открытых репозиториев) ——— -->
-  <div id="popParts" class="popover" role="dialog" aria-label="Готовые детали" style="min-width:280px">
+  <!-- Ширина панели ограничена, иначе она уезжает за край экрана и текст обрезается -->
+  <div id="popParts" class="popover parts-popover" role="dialog" aria-label="Готовые детали">
     <div class="popover-title">Готовые детали</div>
     <div class="popover-row" style="gap:6px;flex-wrap:wrap">
       <button class="chip" data-part="round.stl" data-label="Болванка">Болванка</button>
@@ -371,10 +372,8 @@
       <button class="chip" data-part="mechanisms/nasa-thruster.stl" data-label="Двигатель LISA">Двигатель</button>
       <button class="chip" data-part="mechanisms/nasa-zerog-tool.stl" data-label="Инструмент МКС">Инструмент</button>
     </div>
-    <div style="font-size:11px;color:#6E6E73;margin-top:10px;line-height:1.4">
-      Детали из открытых репозиториев: mikedh/trimesh и mrdoob/three.js (MIT),
-      prusa3d/Original-Prusa-i3 (GPL-2.0), nasa/NASA-3D-Resources (public domain).
-      Происхождение и ссылки — web/models/SOURCES.md.
+    <div class="popover-note">
+      Из открытых репозиториев. Происхождение — <code>web/models/SOURCES.md</code>
     </div>
   </div>
 
@@ -386,10 +385,10 @@
     </div>
     <div class="compare-grid" id="compareGrid"></div>
     <div id="compareInfo" style="font-size:11px;color:#1D1D1F;margin-top:10px;line-height:1.5"></div>
-    <div style="display:flex;gap:6px;margin-top:10px">
-      <button class="chip" id="compareBefore">Показать «до»</button>
-      <button class="chip" id="compareAfter">Показать «после»</button>
-      <button class="chip" id="compareToggle">Наложить</button>
+    <div class="compare-modes">
+      <button class="chip" id="compareBefore" data-mode="before">До</button>
+      <button class="chip active" id="compareAfter" data-mode="after">После</button>
+      <button class="chip" id="compareToggle" data-mode="overlay">Наложить</button>
     </div>
   </div>
 
