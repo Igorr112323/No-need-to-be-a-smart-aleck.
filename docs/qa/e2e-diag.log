@@ -1,14 +1,10 @@
-[21:32:56] start, ошибок при загрузке: 0
-[21:32:57] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 116236 байт
-[21:32:57] btnParts повторно -> открыто []
-[21:32:57] PAGEERROR loadOne is not defined
-[21:32:58] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 88606 байт
-[21:32:58] btnCompare повторно -> открыто []
-[21:32:59] PAGEERROR loadOne is not defined
-[21:33:00] две кнопки подряд -> открыто ['popCompare']
-[21:33:00] активный режим: ['after']
-[21:33:00] PAGEERROR loadOne is not defined
-[21:33:01] режим «До»: снимок 69115 байт
-[21:33:01] PAGEERROR loadOne is not defined
-[21:33:03] режим «После»: снимок 88101 байт
-[21:33:03] тест пройден
+[21:41:03] start, ошибок при загрузке: 0
+[21:41:04] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 117206 байт
+[21:41:04] btnParts повторно -> открыто []
+[21:41:05] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 94780 байт
+[21:41:05] btnCompare повторно -> открыто []
+[21:41:07] две кнопки подряд -> открыто ['popCompare']
+[21:41:07] активный режим: ['after']
+[21:41:08] режим «До»: снимок 72977 байт
+[21:41:10] режим «После»: снимок 94266 байт
+[21:41:10] тест пройден

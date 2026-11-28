@@ -5,156 +5,57 @@ rootdir: /home/runner/work/No-need-to-be-a-smart-aleck./No-need-to-be-a-smart-al
 plugins: playwright-0.10.0
 collecting ... collected 14 items
 
-tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden[chromium] [screenshot] docs/qa/01-splash-hidden.png 93091 bytes
+tests/e2e/test_e2e.py::test_01_no_pageerror_and_splash_hidden[chromium] [screenshot] docs/qa/01-splash-hidden.png 94075 bytes
 PASSED
-tests/e2e/test_e2e.py::test_02_btnBack_no_crash[chromium] [screenshot] docs/qa/02-btnBack.png 96733 bytes
+tests/e2e/test_e2e.py::test_02_btnBack_no_crash[chromium] [screenshot] docs/qa/02-btnBack.png 97709 bytes
 PASSED
-tests/e2e/test_e2e.py::test_03_btnUndo[chromium] [screenshot] docs/qa/03-btnUndo.png 97176 bytes
+tests/e2e/test_e2e.py::test_03_btnUndo[chromium] [screenshot] docs/qa/03-btnUndo.png 98219 bytes
 PASSED
-tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl[chromium] [screenshot] docs/qa/04-btnExport.png 97934 bytes
+tests/e2e/test_e2e.py::test_04_btnExport_calls_save_stl[chromium] [screenshot] docs/qa/04-btnExport.png 98981 bytes
 PASSED
-tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 112619 bytes
-[screenshot] docs/qa/05-popover-close.png 93448 bytes
+tests/e2e/test_e2e.py::test_05_btnMore_popover[chromium] [screenshot] docs/qa/05-popover-open.png 113712 bytes
+[screenshot] docs/qa/05-popover-close.png 94494 bytes
 PASSED
-tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active[chromium] [screenshot] docs/qa/06-dock-fix.png 98412 bytes
-[screenshot] docs/qa/06-dock-force.png 98257 bytes
-[screenshot] docs/qa/06-dock-keep.png 98391 bytes
+tests/e2e/test_e2e.py::test_06_dock_tools_toggle_active[chromium] [screenshot] docs/qa/06-dock-fix.png 99402 bytes
+[screenshot] docs/qa/06-dock-force.png 99260 bytes
+[screenshot] docs/qa/06-dock-keep.png 99384 bytes
 PASSED
-tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast[chromium] [screenshot] docs/qa/07-optimize-no-supports.png 108161 bytes
+tests/e2e/test_e2e.py::test_07_btnOptimize_without_supports_shows_toast[chromium] [screenshot] docs/qa/07-optimize-no-supports.png 110297 bytes
 PASSED
-tests/e2e/test_e2e.py::test_08_btnView_cycles[chromium] [screenshot] docs/qa/08-view-0.png 99254 bytes
-[screenshot] docs/qa/08-view-1.png 99254 bytes
-[screenshot] docs/qa/08-view-2.png 99249 bytes
-[screenshot] docs/qa/08-view-3.png 99249 bytes
+tests/e2e/test_e2e.py::test_08_btnView_cycles[chromium] [screenshot] docs/qa/08-view-0.png 100244 bytes
+[screenshot] docs/qa/08-view-1.png 100244 bytes
+[screenshot] docs/qa/08-view-2.png 100236 bytes
+[screenshot] docs/qa/08-view-3.png 100236 bytes
 PASSED
-tests/e2e/test_e2e.py::test_09_btnMaterial_popover[chromium] [screenshot] docs/qa/09-material-open.png 106791 bytes
-[screenshot] docs/qa/09-material-select.png 111555 bytes
+tests/e2e/test_e2e.py::test_09_btnMaterial_popover[chromium] [screenshot] docs/qa/09-material-open.png 108129 bytes
+[screenshot] docs/qa/09-material-select.png 112389 bytes
 PASSED
-tests/e2e/test_e2e.py::test_10_window_buttons_call_api[chromium] [screenshot] docs/qa/10-min.png 93120 bytes
-[screenshot] docs/qa/10-max.png 93127 bytes
-[screenshot] docs/qa/10-close.png 93138 bytes
+tests/e2e/test_e2e.py::test_10_window_buttons_call_api[chromium] [screenshot] docs/qa/10-min.png 94102 bytes
+[screenshot] docs/qa/10-max.png 94107 bytes
+[screenshot] docs/qa/10-close.png 94116 bytes
 PASSED
-tests/e2e/test_e2e.py::test_11_escape_close[chromium] [screenshot] docs/qa/11-escape.png 93091 bytes
+tests/e2e/test_e2e.py::test_11_escape_close[chromium] [screenshot] docs/qa/11-escape.png 94075 bytes
 PASSED
-tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model[chromium] [screenshot] docs/qa/12-cta.png 102421 bytes
+tests/e2e/test_e2e.py::test_12_centerHint_cta_calls_open_model[chromium] [screenshot] docs/qa/12-cta.png 103363 bytes
 PASSED
-tests/e2e/test_e2e.py::test_13_metrics_toggle[chromium] [screenshot] docs/qa/13-metrics-toggle.png 90979 bytes
-[screenshot] docs/qa/13-metrics-toggle2.png 93091 bytes
+tests/e2e/test_e2e.py::test_13_metrics_toggle[chromium] [screenshot] docs/qa/13-metrics-toggle.png 91929 bytes
+[screenshot] docs/qa/13-metrics-toggle2.png 94075 bytes
 PASSED
-tests/e2e/test_e2e.py::test_14_my_panels[chromium] [21:32:56] start, ошибок при загрузке: 0
-[screenshot] docs/qa/14-parts-panel.png 116236 bytes
-[21:32:57] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 116236 байт
-[21:32:57] btnParts повторно -> открыто []
-[21:32:57] PAGEERROR loadOne is not defined
-[screenshot] docs/qa/15-compare-panel.png 88606 bytes
-[21:32:58] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 88606 байт
-[21:32:58] btnCompare повторно -> открыто []
-[21:32:59] PAGEERROR loadOne is not defined
-[screenshot] docs/qa/16-only-one-panel.png 88606 bytes
-[21:33:00] две кнопки подряд -> открыто ['popCompare']
-[21:33:00] активный режим: ['after']
-[21:33:00] PAGEERROR loadOne is not defined
-[screenshot] docs/qa/17-compare-before.png 69115 bytes
-[21:33:01] режим «До»: снимок 69115 байт
-[21:33:01] PAGEERROR loadOne is not defined
-[screenshot] docs/qa/18-compare-after.png 88101 bytes
-[21:33:03] режим «После»: снимок 88101 байт
-[21:33:03] тест пройден
-FAILED
+tests/e2e/test_e2e.py::test_14_my_panels[chromium] [21:41:03] start, ошибок при загрузке: 0
+[screenshot] docs/qa/14-parts-panel.png 117206 bytes
+[21:41:04] btnParts -> открыто ['popParts'], снимок docs/qa/14-parts-panel.png 117206 байт
+[21:41:04] btnParts повторно -> открыто []
+[screenshot] docs/qa/15-compare-panel.png 94780 bytes
+[21:41:05] btnCompare -> открыто ['popCompare'], снимок docs/qa/15-compare-panel.png 94780 байт
+[21:41:05] btnCompare повторно -> открыто []
+[screenshot] docs/qa/16-only-one-panel.png 94780 bytes
+[21:41:07] две кнопки подряд -> открыто ['popCompare']
+[21:41:07] активный режим: ['after']
+[screenshot] docs/qa/17-compare-before.png 72977 bytes
+[21:41:08] режим «До»: снимок 72977 байт
+[screenshot] docs/qa/18-compare-after.png 94266 bytes
+[21:41:10] режим «После»: снимок 94266 байт
+[21:41:10] тест пройден
+PASSED
 
-=================================== FAILURES ===================================
-_________________________ test_14_my_panels[chromium] __________________________
-
-page = <Page url='http://127.0.0.1:8080/index.html'>
-base_url = 'http://127.0.0.1:8080/index.html'
-
-    def test_14_my_panels(page: Page, base_url):
-        """Скриншоты панелей, которые я правлю вслепую.
-    
-        Проверяем ровно те вещи, из-за которых владелец присылал баги:
-        открыта ОДНА панель (не две), панель реально появилась, режим
-        «До/После» подсвечен.
-        """
-        errors = goto_app(page, base_url)
-        page.on("pageerror", lambda e: _diag(f"PAGEERROR {e}"))
-        pathlib.Path("docs/qa/e2e-diag.log").write_text("", encoding="utf-8")
-        _diag(f"start, ошибок при загрузке: {len(errors)}")
-    
-        def open_panel(btn_id, pop_id, name):
-            page.click(f"#{btn_id}")
-            page.wait_for_timeout(700)
-            shot = screenshot(page, name)
-            opened = _opened(page)
-            _diag(f"{btn_id} -> открыто {opened}, снимок {shot} {shot.stat().st_size} байт")
-            assert opened == [pop_id], f"после клика {btn_id} открыто {opened}, ожидалось [{pop_id}]"
-            # закрыть повторным кликом — тоже проверяемый сценарий
-            page.click(f"#{btn_id}")
-            page.wait_for_timeout(400)
-            closed = _opened(page)
-            _diag(f"{btn_id} повторно -> открыто {closed}")
-            assert closed == [], f"повторный клик {btn_id} не закрыл панель: {closed}"
-    
-        open_panel("btnParts", "popParts", "14-parts-panel.png")
-        open_panel("btnCompare", "popCompare", "15-compare-panel.png")
-    
-        # Открыта одна панель, кликаем по второй кнопке — первая обязана закрыться.
-        page.click("#btnParts")
-        page.wait_for_timeout(500)
-        page.click("#btnCompare")
-        page.wait_for_timeout(700)
-        both = _opened(page)
-        screenshot(page, "16-only-one-panel.png")
-        _diag(f"две кнопки подряд -> открыто {both}")
-        assert both == ["popCompare"], f"панели перекрываются: {both}"
-    
-        # «До/После»: режим должен быть подсвечен ровно один
-        active = page.evaluate(
-            "Array.from(document.querySelectorAll('.compare-modes .chip.active')).map(e=>e.dataset.mode)")
-        _diag(f"активный режим: {active}")
-        assert len(active) == 1, f"активных режимов {active}, должен быть один"
-    
-        # переключение «До» — сцена обязана остаться непустой
-        page.click("#compareBefore")
-        page.wait_for_timeout(1500)
-        shot = screenshot(page, "17-compare-before.png")
-        _diag(f"режим «До»: снимок {shot.stat().st_size} байт")
-    
-        page.click("#compareAfter")
-        page.wait_for_timeout(1500)
-        shot = screenshot(page, "18-compare-after.png")
-        _diag(f"режим «После»: снимок {shot.stat().st_size} байт")
-    
-        _diag("тест пройден")
->       assert not any("pageerror" in e for e in errors), errors
-E       AssertionError: ['console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
-E             at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
-E             at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
-E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
-E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
-E             at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
-E             at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
-E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
-E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2034 26 ReferenceError: loadOne is not defined
-E             at renderCompare (http://127.0.0.1:8080/js/app.js:2034:26)
-E             at setMode (http://127.0.0.1:8080/js/app.js:2136:5)
-E             at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2138:71)', 'pageerror: loadOne is not defined', ...]
-E       assert not True
-E        +  where True = any(<generator object test_14_my_panels.<locals>.<genexpr> at 0x7d6867268110>)
-
-tests/e2e/test_e2e.py:341: AssertionError
-=========================== short test summary info ============================
-FAILED tests/e2e/test_e2e.py::test_14_my_panels[chromium] - AssertionError: ['console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
-      at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
-      at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
-      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
-      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2035 30 ReferenceError: loadOne is not defined
-      at renderCompare (http://127.0.0.1:8080/js/app.js:2035:30)
-      at loadCompareSet (http://127.0.0.1:8080/js/app.js:1952:3)
-      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2101:7)
-      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2116:89)', 'pageerror: loadOne is not defined', 'console:error:onerror Uncaught ReferenceError: loadOne is not defined http://127.0.0.1:8080/js/app.js 2034 26 ReferenceError: loadOne is not defined
-      at renderCompare (http://127.0.0.1:8080/js/app.js:2034:26)
-      at setMode (http://127.0.0.1:8080/js/app.js:2136:5)
-      at HTMLButtonElement.<anonymous> (http://127.0.0.1:8080/js/app.js:2138:71)', 'pageerror: loadOne is not defined', ...]
-assert not True
- +  where True = any(<generator object test_14_my_panels.<locals>.<genexpr> at 0x7d6867268110>)
-======================== 1 failed, 13 passed in 47.76s =========================
+============================= 14 passed in 47.23s ==============================
